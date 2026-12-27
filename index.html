@@ -967,6 +967,13 @@ body {
   .set-tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; padding-left:48px; }
   .set-tools button { min-height:44px; padding:0 12px; font:inherit; font-size:13px; font-weight:600; color:var(--dark); background:none; border:1.5px dashed rgba(128,128,128,.5); border-radius:10px; cursor:pointer; }
   .set-tools button[disabled] { opacity:.4; }
+  .prog-note { font-size:13px; color:var(--muted); margin:0 2px 14px; }
+  .prog-ex { display:flex; gap:10px; align-items:flex-start; margin-bottom:12px; }
+  .prog-tag { background:var(--accent); color:#fff; border-radius:50%; width:26px; height:26px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; margin-top:1px; }
+  .prog-body { flex:1; min-width:0; }
+  .prog-form .edit-form { margin:0 0 14px; }
+  .prog-ex { margin-bottom:10px; }
+  .prog-edit { margin-top:0; flex-shrink:0; }
   .edit-hint { font-size:12px; color:var(--muted); margin-top:8px; }
   .last-wt { font-size:13px; font-weight:700; color:var(--accent); margin-top:4px; }
   .swap-btn { margin-top:10px; padding:10px 14px; min-height:44px; font:inherit; font-size:13px; font-weight:600; color:inherit; background:none; border:1.5px solid rgba(128,128,128,.35); border-radius:10px; cursor:pointer; }
@@ -1057,7 +1064,7 @@ body {
 <div class="app" id="app"></div>
 <div id="print-area"></div>
 
-<script src="diet.js?v=15"></script>
+<script src="diet.js?v=17"></script>
 <script>
 /* ========================================
    DATA
@@ -1890,17 +1897,55 @@ function toggleEdit(id) {
   var f = document.getElementById('edit-form-' + id);
   if (f) f.classList.toggle('hidden');
 }
-function editForm(id, ex, isNew) {
+function editForm(id, ex, isNew, prog) {
   var h = '<div class="edit-form hidden" id="edit-form-' + id + '">';
   h += '<label>Exercise<input id="ef-n-' + id + '" value="' + (isNew ? '' : ex.n) + '" maxlength="40" autocomplete="off"></label>';
   h += '<div class="edit-row"><label>Sets<input id="ef-s-' + id + '" type="number" inputmode="numeric" min="1" max="6" value="' + (isNew ? 2 : ex.s) + '"></label>';
   h += '<label>Reps or time<input id="ef-r-' + id + '" value="' + (isNew ? '10' : ex.r) + '" maxlength="12" autocomplete="off"></label>';
   h += '<label>Rest (sec)<input id="ef-t-' + id + '" type="number" inputmode="numeric" min="0" max="600" value="' + (isNew ? 45 : ex.rest) + '"></label></div>';
-  h += '<div class="edit-actions"><button class="edit-save" onclick="saveEdit(\'' + id + '\')">' + (isNew ? 'Add exercise' : 'Save change') + '</button>';
-  if (!isNew) h += '<button onclick="removeExercise(' + id + ')">Remove</button>';
+  var save = prog ? 'progSave(\'' + prog.key + '\',\'' + prog.ei + '\')' : 'saveEdit(\'' + id + '\')';
+  h += '<div class="edit-actions"><button class="edit-save" onclick="' + save + '">' + (isNew ? 'Add exercise' : 'Save change') + '</button>';
+  if (!isNew) h += '<button onclick="' + (prog ? 'progRemove(\'' + prog.key + '\',' + prog.ei + ')' : 'removeExercise(' + id + ')') + '">Remove</button>';
   h += '<button onclick="toggleEdit(\'' + id + '\')">Cancel</button></div>';
   h += '<div class="edit-hint">Saved on this phone for this workout until you reset it.</div></div>';
   return h;
+}
+/* Editing from the Program tab: same saved changes as editing inside a workout */
+function progBusy(key) {
+  var d = loadDraft();
+  if (d && d.dayKey === key) { alert('You have this workout in progress. Finish or discard it first, or edit it from inside the workout.'); return true; }
+  return false;
+}
+function progSave(key, ei) {
+  if (progBusy(key)) return;
+  var v = readEditForm(key + '_' + ei);
+  if (!v) return;
+  var all = loadCustom(), c = entryFor(all, key);
+  if (ei === 'new') c.added.push(v);
+  else {
+    var base = WORKOUTS[key].exs[+ei];
+    if (base.added !== undefined) c.added[base.added] = v;
+    else {
+      var orig = base.orig || base.n;
+      if (v.n !== orig) v.cue = v.n === base.n ? base.cue : '';
+      c.edits[orig] = v;
+    }
+  }
+  saveCustom(all); renderHome();
+}
+function progRemove(key, ei) {
+  if (progBusy(key)) return;
+  var base = WORKOUTS[key].exs[ei];
+  if (!confirm('Remove ' + base.n + ' from ' + WORKOUTS[key].name + '?')) return;
+  var all = loadCustom(), c = entryFor(all, key);
+  if (base.added !== undefined) c.added.splice(base.added, 1);
+  else { var orig = base.orig || base.n; c.removed.push(orig); delete c.edits[orig]; }
+  saveCustom(all); renderHome();
+}
+function progReset(key) {
+  if (progBusy(key)) return;
+  if (!confirm('Put ' + WORKOUTS[key].name + ' back to the plan?')) return;
+  var all = loadCustom(); delete all[key]; saveCustom(all); renderHome();
 }
 function readEditForm(id) {
   var n = cleanText(document.getElementById('ef-n-' + id).value, 40);
@@ -2047,24 +2092,33 @@ function renderHistoryTab() {
 }
 
 function renderProgramTab() {
-  var h = '<div class="prog-grid-ipad">';
+  var h = '<div class="week-row"><select aria-label="Week" onchange="setWeek(+this.value)">';
+  for (var n = 1; n <= 12; n++) h += '<option value="' + n + '"' + (n === currentWeek ? ' selected' : '') + '>Week ' + n + ' \u2014 ' + PHASES[phaseOf(n)].name + '</option>';
+  h += '</select></div>';
+  h += '<p class="prog-note">Tap Edit to change an exercise. Changes stay for this four-week phase and show in the workout, the calendar and the printed sheets.</p>';
+  h += '<div class="prog-grid-ipad">';
   weekKeys().lift.concat(weekKeys().pt).forEach(function(k) {
     var w = WORKOUTS[k];
     h += '<div class="card" style="margin-bottom:14px">';
-    h += '<div class="card-title" style="color:var(--accent)">' + w.name + ' \u2014 ' + w.sub + '</div>';
-    h += '<div style="font-size:13px;color:var(--muted);margin-bottom:12px">' + w.focus + '</div>';
+    h += '<div class="card-title" style="color:var(--accent)">' + w.name + ' \u2014 ' + w.sub + (w.custom ? ' \u2022 edited' : '') + '</div>';
+    h += '<div style="font-size:13px;color:var(--muted);margin-bottom:12px">' + w.focus + ' \u2022 ' + w.dow + '</div>';
     w.exs.forEach(function(ex, i) {
-      h += '<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">';
-      h += '<span style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:1px">' + (ex.tag || i+1) + '</span>';
-      h += '<div>';
+      var id = k + '_' + i;
+      h += '<div class="prog-ex">';
+      h += '<span class="prog-tag">' + (ex.tag || i+1) + '</span>';
+      h += '<div class="prog-body">';
       h += '<div style="font-size:14px;font-weight:700">' + ex.n + '</div>';
-      h += '<div style="font-size:13px;color:var(--muted)">' + (ex.r.indexOf(':') > 0 ? ex.r + ' steady' : ex.s + 'x' + ex.r + ' &bull; Rest ' + fmt(ex.rest)) + '</div>';
-      h += '<div style="font-size:13px;color:var(--muted);margin-top:2px">' + ex.cue + '</div>';
+      h += '<div style="font-size:13px;color:var(--muted)">' + (ex.r.indexOf(':') > 0 ? ex.r + (w.pt ? (ex.s > 1 ? ' \u00D7 ' + ex.s + ' rounds' : '') : ' steady') : ex.s + 'x' + ex.r + ' &bull; Rest ' + fmt(ex.rest)) + '</div>';
+      if (ex.cue) h += '<div style="font-size:13px;color:var(--muted);margin-top:2px">' + ex.cue + '</div>';
       if (ex.alts && ex.alts.length > 0) {
         h += '<div style="font-size:13px;color:var(--accent);margin-top:2px;font-weight:600">Swap: ' + ex.alts.map(function(a) { return a.n; }).join(', ') + '</div>';
       }
-      h += '</div></div>';
+      h += '</div><button class="swap-btn prog-edit" aria-label="Edit ' + ex.n + '" onclick="toggleEdit(\'' + id + '\')">\u270E Edit</button></div>';
+      h += '<div class="prog-form">' + editForm(id, ex, false, { key: k, ei: i }) + '</div>';
     });
+    h += '<div class="add-ex"><button class="swap-btn" onclick="toggleEdit(\'' + k + '_new\')">+ Add exercise</button>';
+    if (w.custom) h += '<button class="swap-btn" onclick="progReset(\'' + k + '\')">Reset to plan</button>';
+    h += editForm(k + '_new', null, true, { key: k, ei: 'new' }) + '</div>';
     h += '</div>';
   });
   h += '</div>';
