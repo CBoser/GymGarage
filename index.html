@@ -974,7 +974,9 @@ body {
   .sheet th, .sheet td { border:1px solid #555; padding:3px 4px; text-align:center; }
   .sheet tr { height:0.5in; break-inside:avoid; }
   .sheet tr:first-child { height:auto; }
+  .sheet table.s-pt tr { height:0.41in; }
   .sheet .s-ex { text-align:left; width:38%; }
+  .sheet .s-pt .s-ex { width:78%; }
   .sheet .s-ex span { font-size:8.5pt; color:#333; }
   .sheet .s-set { width:9%; }
   .sheet .off { background:#ccc; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
@@ -1194,34 +1196,63 @@ var LIFT_STRETCH = [
   "Doorway chest stretch and child\u2019s pose, 1 min each",
   "Figure 4 stretch, 45s per side"
 ];
-var PT_WARMUP = ["3 min easy on the rower", "Leg swings, 10 each way per leg"];
-var PT_COOLDOWN = ["Roll calves, shins and bottoms of feet, 2 min", "Standing calf stretch, 45s per side", "Kneeling hip flexor stretch, 45s per side", "Knee hug, 30s per side"];
 
 var PT = {
-  P1: { name: "PT 1", sub: "Ankles + Calves", dow: "Mon", exs: [
-    ex("1","Banded Dorsiflexion",2,"15 ea",30,"Pull toes to shin"),
-    ex("2","Banded Eversion",2,"15 ea",30,"Turn sole out, knee still"),
-    ex("3","Banded Inversion",2,"15 ea",30,"Turn sole in, knee still"),
-    ex("4","Single-Leg Calf Raise",2,"10 ea",30,"Full height, slow down"),
-    ex("5","Flamingo with Table",2,"30s ea",30,"Light fingertips on table"),
-    ex("6","Forward Step-Up",2,"10 ea",30,"Knee tracks over toes",[["Forward Step-Down","8 ea","Lower slowly, tap the heel"]])
-  ], cool: ["Standing calf stretch, 45s per side", "Seated hamstring stretch, 45s per side", "Standing groin stretch, 30s per side", "Standing quad stretch, 30s per side", "Roll calves and bottoms of feet, 1 min"] },
-  P2: { name: "PT 2", sub: "Hips + Glutes", dow: "Wed", exs: [
-    ex("1","Banded Bridge",2,"15",30,"Press knees out"),
-    ex("2","Banded Side Steps",2,"10 ea way",30,"Stay low, toes forward"),
-    ex("3","Banded Clamshell",2,"12 ea",30,"Feet together, hips still",[["Side-Lying Leg Raise","12 ea","Lead with the heel"]]),
-    ex("4","Bridge Curl",2,"8",30,"Hips stay up as heels slide"),
-    ex("5","Wall Back Extension",2,"10",30,"Slow and controlled",[["Posterior Pelvic Tilt","10","Flatten low back to the floor"]]),
-    ex("6","Crescent Lunge",2,"30s ea",30,"Tuck hips, reach tall")
-  ], cool: ["Figure 4 stretch, 45s per side", "Kneeling adductor stretch, 30s per side", "Side-lying quad stretch, 30s per side", "Kneeling hip flexor stretch with reach, 30s per side", "Happy baby, 1 min"] },
-  P3: { name: "PT 3", sub: "Single Leg + Balance", dow: "Fri", exs: [
-    ex("1","Single-Leg RDL",2,"8 ea",30,"Hips square",[["Hip Hinge with Towel Pull","10","Push hips back, flat back"]]),
-    ex("2","Single-Leg Chair Squat",2,"6 ea",45,"Sit back with control, hold support if needed",[["Supported Rear-Foot Split Squat","6 ea","Rear foot on bench, hold support"],["Mini Squat","12","Small, smooth range"]]),
-    ex("3","Forward Step-Down",2,"8 ea",30,"Lower slowly, tap the heel",[["Forward Step-Up","10 ea","Drive through the whole foot"]]),
-    ex("4","Flamingo with Table",2,"30s ea",30,"Stand tall"),
-    ex("5","Single-Leg Calf Raise",2,"10 ea",30,"Pause at top"),
-    ex("6","Plank",2,"20\u201330s",30,"Straight line, breathe",[["Elevated Down Dog","30s","Hands on bench, hips back"]])
-  ], cool: ["Cat cow, 1 min", "Knee rocking, 1 min", "Lower-body nerve glide, gentle, 30s per side", "Child\u2019s pose (floor or seated), 1 min", "Standing side bend with reach, 30s per side"] }
+  P1: { name: "PT 1", sub: "Balance + Ankles", dow: "Mon", exs: [
+    ex("1","Crescent Lunge",1,"3:15",15,"Switch sides, tuck hips, reach tall"),
+    ex("2","Flamingo with Table",1,"2:15",15,"Switch legs, light fingertips"),
+    ex("3","Forward Step-Down",1,"1:00",15,"Lower slowly, tap the heel"),
+    ex("4","Hip Hinge with Towel Pull",1,"1:00",15,"Push hips back, flat back"),
+    ex("5","Quad Stretch",1,"1:00",15,"Hold support, switch sides"),
+    ex("6","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
+    ex("7","Right Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
+    ex("8","Left Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
+    ex("9","Supported Foot-Elevated Split Squat",1,"1:00",15,"Hold support, switch sides"),
+    ex("10","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Pull toes to shin"),
+    ex("11","Right Banded Ankle Eversion",1,"0:45",15,"Turn sole out, knee still"),
+    ex("12","Right Banded Ankle Inversion",1,"0:45",15,"Turn sole in, knee still"),
+    ex("13","Seated Child\u2019s Pose",1,"1:00",15,"Breathe slowly"),
+    ex("14","Banded Bridge",1,"0:30",15,"Press knees out"),
+    ex("15","Banded Clamshell",1,"3:15",15,"Switch sides, hips still"),
+    ex("16","Figure 4 Stretch",1,"1:15",15,"Switch sides")
+  ] },
+  P2: { name: "PT 2", sub: "Mobility + Core", dow: "Wed", exs: [
+    ex("1","Cat Cow",1,"2:15",15,"Move with your breath"),
+    ex("2","Forward Step-Down",1,"1:00",15,"Lower slowly, tap the heel"),
+    ex("3","Hip Hinge with Towel Pull",1,"1:00",15,"Push hips back, flat back"),
+    ex("4","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
+    ex("5","Single-Leg Chair Squat",1,"1:00",15,"Sit back with control"),
+    ex("6","Right Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
+    ex("7","Left Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
+    ex("8","Standing Groin Stretch",1,"1:00",15,"Switch sides"),
+    ex("9","Standing Side Bend with Reach",1,"0:45",15,"Switch sides"),
+    ex("10","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Pull toes to shin"),
+    ex("11","Right Banded Ankle Eversion",1,"0:45",15,"Turn sole out, knee still"),
+    ex("12","Right Banded Ankle Inversion",1,"0:45",15,"Turn sole in, knee still"),
+    ex("13","Banded Bridge",1,"0:30",15,"Press knees out"),
+    ex("14","Plank",1,"0:30",15,"Straight line, breathe"),
+    ex("15","Elevated Down Dog",1,"1:45",15,"Hands on bench, hips back"),
+    ex("16","Knee Rocking",1,"1:45",15,"Small, easy range")
+  ] },
+  P3: { name: "PT 3", sub: "Single Leg + Glutes", dow: "Fri", exs: [
+    ex("1","Crescent Lunge",1,"3:15",15,"Switch sides, tuck hips, reach tall"),
+    ex("2","Flamingo with Table",1,"2:15",15,"Switch legs, light fingertips"),
+    ex("3","Forward Step-Up",1,"0:45",15,"Knee tracks over toes"),
+    ex("4","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
+    ex("5","Single-Leg Chair Squat",1,"1:00",15,"Sit back with control"),
+    ex("6","Right Single-Leg RDL",1,"1:15",15,"Hips square"),
+    ex("7","Left Single-Leg RDL",1,"1:15",15,"Hips square"),
+    ex("8","Right Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
+    ex("9","Left Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
+    ex("10","Wall Back Extension",1,"0:15",15,"Slow and controlled"),
+    ex("11","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Pull toes to shin"),
+    ex("12","Right Banded Ankle Eversion",1,"0:45",15,"Turn sole out, knee still"),
+    ex("13","Right Banded Ankle Inversion",1,"0:45",15,"Turn sole in, knee still"),
+    ex("14","Banded Bridge",1,"0:30",15,"Press knees out"),
+    ex("15","Bridge Curl",1,"0:30",15,"Hips stay up"),
+    ex("16","Kneeling Hip Flexor Stretch",1,"1:00",15,"Switch sides, tuck hips"),
+    ex("17","Knee Hug",1,"0:30",15,"Relax and breathe")
+  ] }
 };
 
 function loadWeek() {
@@ -1249,7 +1280,7 @@ function buildProgram(week) {
   });
   Object.keys(PT).forEach(function(k) {
     var d = PT[k];
-    WORKOUTS[k] = { name: d.name, sub: d.sub, dow: d.dow, focus: "PT", exs: d.exs, warmup: PT_WARMUP, stretch: d.cool || PT_COOLDOWN, mins: 4, pt: true };
+    WORKOUTS[k] = { name: d.name, sub: d.sub, dow: d.dow, focus: "PT", exs: d.exs, warmup: [], stretch: [], mins: 0, pt: true };
   });
 }
 function weekKeys() {
@@ -1345,9 +1376,14 @@ function sheetHTML(key, swaps) {
   h += '<div class="s-meta">Week ' + currentWeek + ' \u2022 ' + p.name + ' \u2022 ' + w.dow + '</div>';
   h += '<div class="s-fill">Date ________ &nbsp; Start ______ &nbsp; Finish ______</div>';
   h += '<div class="s-note">' + (w.pt ? 'Easy, controlled reps. Stop for sharp pain.' : p.effort + ' ' + WEEKS[currentWeek-1]) + '</div>';
+  if (w.pt) {
+    h += '<h2>One round, 15s to change between moves</h2><table class="s-pt"><tr><th class="s-ex">Exercise</th><th>Time</th><th class="s-set">Done</th></tr>';
+    w.exs.forEach(function(e) { h += '<tr><td class="s-ex"><b>' + e.tag + ' ' + e.n + '</b> <span>' + e.cue + '</span></td><td>' + e.r + '</td><td class="s-set"></td></tr>'; });
+    return h + '</table><div class="s-notes">Notes:</div></section>';
+  }
   h += '<h2>Warm-up (' + w.mins + ' min)</h2><ul>';
   w.warmup.forEach(function(t) { h += '<li>\u2610 ' + t + '</li>'; });
-  h += '</ul><h2>' + (w.pt ? 'Circuit' : 'Lifts (alternate 1 and 2 in each pair)') + '</h2>';
+  h += '</ul><h2>Lifts (alternate 1 and 2 in each pair)</h2>';
   h += '<table><tr><th class="s-ex">Exercise</th><th>Sets x reps</th><th>Rest</th>';
   var cols = 0;
   w.exs.forEach(function(o) { cols = Math.max(cols, o.s); });
@@ -1360,7 +1396,7 @@ function sheetHTML(key, swaps) {
     for (var s = 0; s < cols; s++) h += '<td class="s-set' + (s >= e.s ? ' off' : '') + '"></td>';
     h += '</tr>';
   });
-  h += '</table><h2>' + (w.pt ? 'Cool-down' : 'Stretch (10 min)') + '</h2><ul>';
+  h += '</table><h2>Stretch (10 min)</h2><ul>';
   w.stretch.forEach(function(t) { h += '<li>\u2610 ' + t + '</li>'; });
   h += '</ul><div class="s-notes">Notes:</div></section>';
   return h;
@@ -1806,8 +1842,8 @@ function startWorkout(key) {
   h += '<div class="week-row"><button class="print-btn" onclick="printSheets([\'' + key + '\'], activeSwaps)">Print this workout</button></div>';
 
   // Warmup
-  h += blockCard('Warmup', 'wu-timer', w.mins, w.warmup, w.pt ? null : VIDEOS.warm);
-  h += '<input class="warmup-input" id="warmup-desc" placeholder="Warmup notes..."></div>';
+  if (!w.pt) h += blockCard('Warmup', 'wu-timer', w.mins, w.warmup, VIDEOS.warm);
+  if (!w.pt) h += '<input class="warmup-input" id="warmup-desc" placeholder="Warmup notes..."></div>';
 
   // Exercises
   h += '<div class="ex-grid-ipad">';
@@ -1829,7 +1865,7 @@ function startWorkout(key) {
     h += '</div>';
     h += '<button class="rest-btn" id="rest-' + ei + '" onclick="toggleTimer(' + ei + ',' + ex.rest + ')">Rest ' + fmt(ex.rest) + '</button>';
     h += '</div>';
-    h += '<div class="ex-info">' + ex.s + ' sets \u00D7 ' + ex.r + ' reps</div>';
+    h += '<div class="ex-info">' + (w.pt ? ex.r + ' \u2022 one round' : ex.s + ' sets \u00D7 ' + ex.r + ' reps') + '</div>';
 
     // Swap picker (hidden by default)
     if (hasAlts) {
@@ -1874,7 +1910,7 @@ function startWorkout(key) {
   h += '</div>';
 
   // Cooldown
-  h += '<div style="margin-top:18px">' + blockCard(w.pt ? 'Cooldown' : 'Stretch', 'cd-timer', w.pt ? 5 : 10, w.stretch, w.pt ? null : VIDEOS.stretch) + '</div></div>';
+  if (!w.pt) h += '<div style="margin-top:18px">' + blockCard('Stretch', 'cd-timer', 10, w.stretch, VIDEOS.stretch) + '</div></div>';
 
   // Notes
   h += '<div class="notes-section">';
