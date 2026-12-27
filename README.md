@@ -13,7 +13,8 @@ A Progressive Web App (PWA) for tracking strength training workouts in the garag
 
 ## Features
 
-- **3 Workout Days** - Squat + Bench (A), Hinge + OHP (B), Deadlift + Pull (C)
+- **12-Week Garage Plan** - 3 lift days (10 min warmup, lifts, 10 min stretch) and 3 short PT days per week
+- **Printable Sheets** - Print one workout or the whole week, one page per day
 - **Exercise Swaps** - Tap any exercise name to swap it for an alternative (e.g. Rack Pull to Conventional Deadlift)
 - **Warmup Section** - Custom description and timer at the start of each workout
 - **Rest Timers** - Per-exercise countdown timers with visual alerts

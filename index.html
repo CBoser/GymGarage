@@ -941,10 +941,47 @@ body {
     }
   }
 }
+
+/* ======= 12-WEEK PLAN ======= */
+.week-row { display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; margin-bottom:18px; }
+.week-row select { font-family:var(--font); font-size:16px; font-weight:700; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--card); }
+.print-btn { font-family:var(--font); font-size:14px; font-weight:700; padding:11px 16px; border-radius:10px; border:none; background:var(--dark); color:#fff; cursor:pointer; }
+.grid-label { font-size:13px; font-weight:800; margin:0 0 8px; }
+.day-grid { flex-wrap:wrap; }
+.day-card { min-width:96px; }
+@media (max-width:600px) { .day-grid { gap:8px; } .day-card { padding:16px 6px; } .day-name { font-size:19px; } .info-row { flex-direction:column; } .card-side { flex:1; } }
+.block-list { padding-left:18px; font-size:14px; line-height:1.7; margin-bottom:8px; }
+#print-area { display:none; }
+@media print {
+  @page { size: letter portrait; margin: 0.4in; }
+  html, body { height:auto; background:#fff; color:#000; }
+  #app { display:none; }
+  body { overflow:visible; }
+  #print-area { display:block; font-family:Arial, sans-serif; font-size:11pt; }
+  .sheet { break-after:page; }
+  .sheet:last-child { break-after:auto; }
+  .sheet h1 { font-size:17pt; }
+  .sheet h2 { font-size:12pt; margin:9px 0 3px; }
+  .sheet ul { list-style:none; columns:2; font-size:10pt; line-height:1.55; }
+  .sheet li { break-inside:avoid; }
+  .s-meta { font-weight:700; }
+  .s-fill { margin:7px 0; }
+  .s-note { font-style:italic; font-size:10pt; }
+  .sheet table { width:99.5%; border-collapse:collapse; font-size:10pt; }
+  .sheet th, .sheet td { border:1px solid #555; padding:3px 4px; text-align:center; }
+  .sheet tr { height:0.5in; break-inside:avoid; }
+  .sheet tr:first-child { height:auto; }
+  .sheet .s-ex { text-align:left; width:38%; }
+  .sheet .s-ex span { font-size:8.5pt; color:#333; }
+  .sheet .s-set { width:9%; }
+  .sheet .off { background:#ccc; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .s-notes { border:1px solid #555; height:0.8in; margin-top:8px; padding:4px; }
+}
 </style>
 </head>
 <body>
 <div class="app" id="app"></div>
+<div id="print-area"></div>
 
 <script>
 /* ========================================
@@ -1019,12 +1056,277 @@ var WORKOUTS = {
   ]}
 };
 
-var WEEKS = [
-  "Learn the lifts. Light weight, perfect form.",
-  "Same or small increases. Dial in rest times.",
-  "Push intensity where form is solid.",
-  "Test session \u2014 find your working weights."
+/* ========================================
+   12-WEEK GARAGE PROGRAM
+   Base kit: dumbbells, bench, bands, step. Swaps cover barbell, rack, pull-up bar.
+   ======================================== */
+function ex(tag, n, s, r, rest, cue, alts) {
+  var o = { tag: tag, n: n, s: s, r: r, rest: rest, cue: cue, alts: [] };
+  (alts || []).forEach(function(a) {
+    o.alts.push({ tag: tag, n: a[0], s: s, r: a[1] || r, rest: rest, cue: a[2] });
+  });
+  return o;
+}
+
+var PHASES = [
+  { name: "Ease Back", weeks: "Weeks 1\u20134", effort: "Finish every set with about 4 good reps left. No grinding." },
+  { name: "Build", weeks: "Weeks 5\u20138", effort: "Finish every set with about 2\u20133 good reps left." },
+  { name: "Strength", weeks: "Weeks 9\u201312", effort: "Main lifts: about 2 good reps left. Never to failure." }
 ];
+
+var WEEKS = [
+  "Relearn the moves. Very light. Two sets only.",
+  "Same weights. Smooth reps.",
+  "Add a third set to the first pair.",
+  "Small weight increase where form is clean.",
+  "New exercises. Start moderate.",
+  "Add weight or a rep or two.",
+  "Push a little. Keep form.",
+  "Lighter week: drop one set everywhere.",
+  "New exercises. Lower reps, a bit heavier.",
+  "Add a little weight.",
+  "Best working weights of the block.",
+  "Lighter week. Note your weights for the next plan."
+];
+
+function phaseOf(week) { return week <= 4 ? 0 : (week <= 8 ? 1 : 2); }
+
+/* Sets for the first (main) pair and for the other pairs, by week */
+var MAIN_SETS  = [2,2,3,3, 3,3,3,2, 3,4,4,2];
+var OTHER_SETS = [2,2,2,2, 2,3,3,2, 2,2,2,2];
+
+function lifts(p) {
+  if (p === 0) return {
+    A: [
+      ex("A1","Goblet Squat",2,"10",60,"Hold DB at chest, sit between heels",[["Box Squat (bodyweight)","10","Sit back to the bench, stand tall"]]),
+      ex("A2","Incline Push-Up",2,"8\u201312",60,"Hands on bench, body straight",[["DB Floor Press","10","Upper arms touch floor, pause, press"]]),
+      ex("B1","One-Arm DB Row",2,"10 ea",45,"Hand on bench, pull elbow to hip",[["Band Row","12","Squeeze shoulder blades"]]),
+      ex("B2","DB Romanian Deadlift",2,"10",45,"Soft knees, push hips back",[["Glute Bridge","12","Drive through heels"]]),
+      ex("C1","Dead Bug",2,"8 ea",45,"Low back pressed to floor")
+    ],
+    B: [
+      ex("A1","DB Box Step-Up",2,"8 ea",60,"Whole foot on the step, drive up",[["Split Squat (supported)","8 ea","Hold the rack or wall"]]),
+      ex("A2","Half-Kneeling DB Press",2,"8 ea",60,"Squeeze glute, ribs down",[["Seated DB Press","10","Press slightly forward"]]),
+      ex("B1","Band Lat Pulldown",2,"12",45,"Lead with elbows",[["Band-Assisted Pull-Up","6","Full hang, control down"]]),
+      ex("B2","DB Curl",2,"12",45,"Elbows stay at your sides"),
+      ex("C1","Side Plank (knees)",2,"20s ea",45,"Straight line from knees to head")
+    ],
+    C: [
+      ex("A1","DB Deadlift (from blocks)",2,"10",60,"Brace, push the floor away",[["Kettlebell Deadlift","10","Hinge, flat back"],["Trap Bar Deadlift","8","Neutral grip, stand tall"]]),
+      ex("A2","DB Bench Press",2,"10",60,"Shoulder blades back, slow down",[["Push-Up","8\u201312","Body straight, full range"]]),
+      ex("B1","Chest-Supported DB Row",2,"12",45,"Chest on incline bench",[["Band Row","12","Squeeze shoulder blades"]]),
+      ex("B2","Band Pull-Apart",2,"15",45,"Arms straight, pinch shoulder blades"),
+      ex("C1","Suitcase Carry",2,"30s ea",45,"One DB, stand tall, no leaning")
+    ]
+  };
+  if (p === 1) return {
+    A: [
+      ex("A1","DB Front Squat",2,"8",75,"DBs on shoulders, elbows up",[["Barbell Back Squat","8","Chest up, knees track toes"],["Goblet Squat","10","Sit between heels"]]),
+      ex("A2","DB Bench Press",2,"8",75,"Control the lowering",[["Barbell Bench Press","8","Use rack safeties or a spotter"]]),
+      ex("B1","DB Row",2,"10 ea",60,"No torso twist",[["Barbell Row","8","Hinge 45 degrees, pull to belly"]]),
+      ex("B2","Single-Leg RDL",2,"8 ea",60,"Hips square, reach long",[["B-Stance RDL","8 ea","Back toe for balance"]]),
+      ex("C1","Ab Wheel Rollout",2,"8",45,"Ribs down, stop before hips sag",[["Dead Bug","10 ea","Low back pressed to floor"]])
+    ],
+    B: [
+      ex("A1","DB Reverse Lunge",2,"8 ea",75,"Step back, front heel down",[["Box Step-Up","8 ea","Drive through the front foot"]]),
+      ex("A2","Standing DB Overhead Press",2,"8",75,"Squeeze glutes, no back arch",[["Barbell Overhead Press","6","Bar path straight up"]]),
+      ex("B1","Pull-Up (assisted if needed)",2,"5\u20138",60,"Full hang, chin over bar",[["Band Lat Pulldown","12","Lead with elbows"]]),
+      ex("B2","DB Hammer Curl",2,"10",60,"Neutral grip"),
+      ex("C1","Side Plank",2,"25s ea",45,"Hips high")
+    ],
+    C: [
+      ex("A1","DB Romanian Deadlift",2,"8",75,"Feel the hamstrings, flat back",[["Barbell Romanian Deadlift","8","Bar stays close"]]),
+      ex("A2","Incline DB Press",2,"10",75,"Elbows at 45 degrees",[["Push-Up","10\u201315","Full range"]]),
+      ex("B1","Chest-Supported DB Row",2,"10",60,"Pause at the top"),
+      ex("B2","DB Lateral Raise",2,"12",60,"Stop at shoulder height",[["Band Face Pull","15","Pull to forehead"]]),
+      ex("C1","Farmer Carry",2,"40s",45,"Heavy, tall posture")
+    ]
+  };
+  return {
+    A: [
+      ex("A1","Barbell Back Squat",2,"6",90,"Brace hard, use rack safeties",[["DB Front Squat","8","Elbows up, stay tall"],["Goblet Squat (3s pause)","8","Pause at the bottom"]]),
+      ex("A2","DB Floor Press",2,"6",90,"Pause on the floor",[["Barbell Bench Press","5","Use rack safeties or a spotter"]]),
+      ex("B1","Barbell Row",2,"8",60,"Hinge 45 degrees",[["DB Row","8 ea","Pull elbow to hip"]]),
+      ex("B2","DB Hip Thrust",2,"10",60,"Upper back on bench, lock out"),
+      ex("C1","Hanging Knee Raise",2,"10",45,"Curl pelvis up, no swinging",[["Ab Wheel Rollout","8","Ribs down"]])
+    ],
+    B: [
+      ex("A1","Bulgarian Split Squat",2,"6 ea",90,"Rear foot on bench, drop straight down",[["DB Reverse Lunge","8 ea","Front heel down"]]),
+      ex("A2","Arnold Press",2,"8",90,"Rotate as you press"),
+      ex("B1","Pull-Up or Chin-Up",2,"5\u20136",60,"Slow lowering",[["Band Lat Pulldown","10","Pause at bottom"]]),
+      ex("B2","Incline DB Curl",2,"10",60,"Full stretch at bottom"),
+      ex("C1","Pallof Press",2,"10 ea",45,"Resist the twist")
+    ],
+    C: [
+      ex("A1","Barbell Deadlift",2,"5",120,"Reset each rep, flat back",[["Trap Bar Deadlift","5","Neutral grip"],["DB Romanian Deadlift","8","Flat back"]]),
+      ex("A2","Incline DB Press",2,"8",90,"Control the lowering"),
+      ex("B1","DB Renegade Row",2,"6 ea",60,"Wide feet, hips still",[["Chest-Supported DB Row","10","Pause at the top"]]),
+      ex("B2","DB Skull Crusher",2,"10",60,"Elbows stay pointed up",[["Band Pushdown","15","Lock out"]]),
+      ex("C1","Front Rack Carry",2,"30s",45,"Ribs down, breathe")
+    ]
+  };
+}
+
+var LIFT_META = [
+  { k: "A", name: "Lift 1", sub: "Squat + Push", dow: "Tue" },
+  { k: "B", name: "Lift 2", sub: "Single Leg + Overhead", dow: "Thu" },
+  { k: "C", name: "Lift 3", sub: "Hinge + Pull", dow: "Sat" }
+];
+
+var LIFT_WARMUP = [
+  "3 min easy row, walk or bike",
+  "World\u2019s greatest stretch, 3 per side",
+  "Band pull-aparts and arm circles, 15 each",
+  "Bodyweight squats and glute bridges, 10 each",
+  "1\u20132 light warm-up sets of your first pair"
+];
+var LIFT_STRETCH = [
+  "2 min easy walk, slow breathing",
+  "Kneeling hip flexor stretch, 1 min per side",
+  "Hamstring stretch, 45s per side",
+  "Standing calf stretch, 45s per side",
+  "Doorway chest stretch and child\u2019s pose, 1 min each",
+  "Knee hug, 30s per side"
+];
+var PT_WARMUP = ["3 min easy walk or bike", "Leg swings, 10 each way per leg"];
+var PT_COOLDOWN = ["Standing calf stretch, 45s per side", "Kneeling hip flexor stretch, 45s per side", "Knee hug, 30s per side"];
+
+var PT = {
+  P1: { name: "PT 1", sub: "Ankles + Calves", dow: "Mon", exs: [
+    ex("1","Banded Dorsiflexion",2,"15 ea",30,"Pull toes to shin"),
+    ex("2","Banded Eversion",2,"15 ea",30,"Turn sole out, knee still"),
+    ex("3","Banded Inversion",2,"15 ea",30,"Turn sole in, knee still"),
+    ex("4","Single-Leg Calf Raise",2,"10 ea",30,"Full height, slow down"),
+    ex("5","Flamingo with Table",2,"30s ea",30,"Light fingertips on table"),
+    ex("6","Forward Step-Up",2,"10 ea",30,"Knee tracks over toes")
+  ]},
+  P2: { name: "PT 2", sub: "Hips + Glutes", dow: "Wed", exs: [
+    ex("1","Banded Bridge",2,"15",30,"Press knees out"),
+    ex("2","Banded Side Steps",2,"10 ea way",30,"Stay low, toes forward"),
+    ex("3","Side-Lying Leg Raise",2,"12 ea",30,"Lead with the heel"),
+    ex("4","Bridge Curl",2,"8",30,"Hips stay up as heels slide"),
+    ex("5","Wall Back Extension",2,"10",30,"Slow and controlled"),
+    ex("6","Crescent Lunge",2,"30s ea",30,"Tuck hips, reach tall")
+  ]},
+  P3: { name: "PT 3", sub: "Single Leg + Balance", dow: "Fri", exs: [
+    ex("1","Single-Leg RDL",2,"8 ea",30,"Hips square"),
+    ex("2","Supported Single-Leg Squat",2,"6 ea",45,"Sit to a box, hold support"),
+    ex("3","Forward Step-Up",2,"10 ea",30,"Drive through the whole foot"),
+    ex("4","Flamingo with Table",2,"30s ea",30,"Stand tall"),
+    ex("5","Single-Leg Calf Raise",2,"10 ea",30,"Pause at top"),
+    ex("6","Crescent Lunge",2,"30s ea",30,"Breathe")
+  ]}
+};
+
+function loadWeek() {
+  var w = 1;
+  try { w = parseInt(localStorage.getItem('bgym_week') || '1', 10); } catch(e) {}
+  return (w >= 1 && w <= 12) ? w : 1;
+}
+var currentWeek = loadWeek();
+
+/* Old A/B/C entries stay defined so saved history still opens */
+function buildProgram(week) {
+  currentWeek = week;
+  var p = phaseOf(week), days = lifts(p);
+  LIFT_META.forEach(function(m) {
+    var list = days[m.k];
+    list.forEach(function(e) {
+      var n = e.tag.charAt(0) === "A" ? MAIN_SETS[week-1] : OTHER_SETS[week-1];
+      e.s = n;
+      e.alts.forEach(function(a) { a.s = n; });
+    });
+    /* key includes the phase so history shows what was really done */
+    for (var i = 0; i < 3; i++) {
+      WORKOUTS["G" + (i+1) + m.k] = { name: m.name, sub: m.sub, dow: m.dow, focus: PHASES[i].name, exs: i === p ? list : lifts(i)[m.k], warmup: LIFT_WARMUP, stretch: LIFT_STRETCH, mins: 10 };
+    }
+  });
+  Object.keys(PT).forEach(function(k) {
+    var d = PT[k];
+    WORKOUTS[k] = { name: d.name, sub: d.sub, dow: d.dow, focus: "PT", exs: d.exs, warmup: PT_WARMUP, stretch: PT_COOLDOWN, mins: 4, pt: true };
+  });
+}
+function weekKeys() {
+  var p = phaseOf(currentWeek) + 1;
+  return { lift: ["G"+p+"A","G"+p+"B","G"+p+"C"], pt: ["P1","P2","P3"] };
+}
+function setWeek(n) {
+  if (loadDraft()) {
+    if (!confirm('Changing week will discard your unsaved workout. Continue?')) { renderHome(); return; }
+    clearDraft();
+  }
+  activeSwaps = {};
+  try { localStorage.setItem('bgym_week', n); } catch(e) {}
+  buildProgram(n);
+  renderHome();
+}
+
+/* ========================================
+   WARMUP / STRETCH TIMERS
+   ======================================== */
+function blockCard(title, id, mins, items) {
+  var h = '<div class="warmup-card"><div class="warmup-header"><div class="warmup-label">' + title + ' \u2022 ' + mins + ' min</div>';
+  h += '<button class="warmup-timer-btn" id="' + id + '" onclick="blockTimer(\'' + id + '\',' + (mins*60) + ')">Start ' + fmt(mins*60) + '</button></div>';
+  h += '<ul class="block-list">';
+  items.forEach(function(t) { h += '<li>' + t + '</li>'; });
+  return h + '</ul>';
+}
+function blockTimer(id, total) {
+  var btn = document.getElementById(id);
+  if (timers[id]) {
+    clearInterval(timers[id]); timers[id] = null;
+    btn.className = 'warmup-timer-btn'; btn.textContent = 'Start ' + fmt(total);
+    return;
+  }
+  var end = Date.now() + total * 1000;
+  btn.className = 'warmup-timer-btn active'; btn.textContent = fmt(total);
+  timers[id] = setInterval(function() {
+    var left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    btn.textContent = fmt(left);
+    if (!left) {
+      clearInterval(timers[id]); timers[id] = null;
+      btn.className = 'warmup-timer-btn done'; btn.textContent = 'Done';
+    }
+  }, 500);
+}
+
+/* ========================================
+   PRINT SHEETS
+   ======================================== */
+function sheetHTML(key, swaps) {
+  var w = WORKOUTS[key], p = PHASES[phaseOf(currentWeek)];
+  var h = '<section class="sheet"><h1>' + w.name + ' \u2014 ' + w.sub + '</h1>';
+  h += '<div class="s-meta">Week ' + currentWeek + ' \u2022 ' + p.name + ' \u2022 ' + w.dow + '</div>';
+  h += '<div class="s-fill">Date ________ &nbsp; Start ______ &nbsp; Finish ______</div>';
+  h += '<div class="s-note">' + (w.pt ? 'Easy, controlled reps. Stop for sharp pain.' : p.effort + ' ' + WEEKS[currentWeek-1]) + '</div>';
+  h += '<h2>Warm-up (' + w.mins + ' min)</h2><ul>';
+  w.warmup.forEach(function(t) { h += '<li>\u2610 ' + t + '</li>'; });
+  h += '</ul><h2>' + (w.pt ? 'Circuit' : 'Lifts (alternate 1 and 2 in each pair)') + '</h2>';
+  h += '<table><tr><th class="s-ex">Exercise</th><th>Sets x reps</th><th>Rest</th>';
+  var cols = 0;
+  w.exs.forEach(function(o) { cols = Math.max(cols, o.s); });
+  for (var c = 1; c <= cols; c++) h += '<th class="s-set">Set ' + c + '</th>';
+  h += '</tr>';
+  w.exs.forEach(function(orig, ei) {
+    var i = swaps ? swaps[key + '-' + ei] : undefined;
+    var e = (i !== undefined && orig.alts && orig.alts[i]) ? orig.alts[i] : orig;
+    h += '<tr><td class="s-ex"><b>' + (e.tag ? e.tag + ' ' : '') + e.n + '</b><br><span>' + e.cue + '</span></td><td>' + e.s + ' x ' + e.r + '</td><td>' + fmt(e.rest) + '</td>';
+    for (var s = 0; s < cols; s++) h += '<td class="s-set' + (s >= e.s ? ' off' : '') + '"></td>';
+    h += '</tr>';
+  });
+  h += '</table><h2>' + (w.pt ? 'Cool-down' : 'Stretch (10 min)') + '</h2><ul>';
+  w.stretch.forEach(function(t) { h += '<li>\u2610 ' + t + '</li>'; });
+  h += '</ul><div class="s-notes">Notes:</div></section>';
+  return h;
+}
+function printSheets(keys, swaps) {
+  document.getElementById('print-area').innerHTML = keys.map(function(k) { return sheetHTML(k, swaps); }).join('');
+  window.print();
+}
+function printWeek() {
+  var k = weekKeys();
+  printSheets([k.pt[0], k.lift[0], k.pt[1], k.lift[1], k.pt[2], k.lift[2]]);
+}
 
 /* ========================================
    STATE & STORAGE
@@ -1077,6 +1379,7 @@ function saveDraft(dayKey) {
   var w = WORKOUTS[dayKey];
   var draft = {
     dayKey: dayKey,
+    week: currentWeek,
     weights: {},
     checks: {},
     notes: '',
@@ -1173,8 +1476,8 @@ function renderHome() {
   // Header
   h += '<div class="home-header">';
   h += '<div class="home-title">Boser Garage Gym</div>';
-  h += '<div class="home-sub">Strength Foundation</div>';
-  h += '<div class="home-meta">Tuesday &bull; Thursday &bull; Saturday &bull; 30\u201345 min</div>';
+  h += '<div class="home-sub">12-Week Garage Plan</div>';
+  h += '<div class="home-meta">Lift Tue / Thu / Sat &bull; PT Mon / Wed / Fri</div>';
   h += '<div class="divider"></div>';
   h += '</div>';
 
@@ -1210,56 +1513,37 @@ function switchTab(tab) {
 function renderWorkoutTab() {
   var h = '';
   var draft = loadDraft();
-  // Day cards
-  h += '<div class="day-grid">';
-  ["A","B","C"].forEach(function(k) {
-    var w = WORKOUTS[k];
-    var last = getLastDate(k);
-    var lastStr = last ? 'Last: ' + last : 'Not yet started';
-    var hasDraft = draft && draft.dayKey === k;
-    h += '<button class="day-card" onclick="startWorkout(\'' + k + '\')">';
-    h += '<div class="day-name">' + w.name + '</div>';
-    h += '<div class="day-sub">' + w.sub + '</div>';
-    h += '<div class="day-count">' + w.exs.length + ' exercises</div>';
-    if (hasDraft) {
-      h += '<div class="day-last" style="color:var(--accent);font-weight:700">In Progress \u2014 Tap to Resume</div>';
-    } else {
-      h += '<div class="day-last">' + lastStr + '</div>';
-    }
-    h += '</button>';
-  });
-  h += '</div>';
+  var p = PHASES[phaseOf(currentWeek)];
+  h += '<div class="week-row"><select aria-label="Week" onchange="setWeek(+this.value)">';
+  for (var n = 1; n <= 12; n++) h += '<option value="' + n + '"' + (n === currentWeek ? ' selected' : '') + '>Week ' + n + ' \u2014 ' + PHASES[phaseOf(n)].name + '</option>';
+  h += '</select><button class="print-btn" onclick="printWeek()">Print this week</button></div>';
+  h += '<div class="section-bar"><div class="section-text">' + WEEKS[currentWeek-1] + '</div><div class="section-text" style="font-size:12px">' + p.effort + '</div></div>';
 
-  // Schedule + How it works
-  h += '<div class="info-row">';
-  h += '<div class="card card-full">';
-  h += '<div class="card-title">4-Week Schedule</div>';
-  WEEKS.forEach(function(note, i) {
-    h += '<div class="wk-row">';
-    h += '<span class="wk-badge">W' + (i+1) + '</span>';
-    h += '<div>';
-    h += '<div class="wk-pills">';
-    h += '<span class="wk-pill">Tue: A</span>';
-    h += '<span class="wk-pill">Thu: B</span>';
-    h += '<span class="wk-pill">Sat: C</span>';
+  var keys = weekKeys();
+  [["Lift days", keys.lift], ["PT days (20\u201325 min)", keys.pt]].forEach(function(group) {
+    h += '<div class="grid-label">' + group[0] + '</div><div class="day-grid">';
+    group[1].forEach(function(k) {
+      var w = WORKOUTS[k];
+      var last = getLastDate(k);
+      var hasDraft = draft && draft.dayKey === k;
+      h += '<button class="day-card" onclick="startWorkout(\'' + k + '\')">';
+      h += '<div class="day-name">' + w.name + '</div>';
+      h += '<div class="day-sub">' + w.sub + '</div>';
+      h += '<div class="day-count">' + w.dow + '</div>';
+      if (hasDraft) {
+        h += '<div class="day-last" style="color:var(--accent);font-weight:700">Resume</div>';
+      } else if (last) {
+        h += '<div class="day-last">Last: ' + last + '</div>';
+      }
+      h += '</button>';
+    });
     h += '</div>';
-    h += '<div class="wk-note">' + note + '</div>';
-    h += '</div></div>';
   });
-  h += '</div>';
 
-  h += '<div class="card card-side">';
-  h += '<div class="how-box">';
-  h += '<div class="how-title">How It Works</div>';
-  h += '<div class="how-text">Complete all sets for each exercise before moving to the next. Rest between sets.</div>';
-  h += '<div class="how-arrow">Set \u2192 Rest \u2192 Set \u2192 Rest</div>';
-  h += '<div class="how-divider"></div>';
-  h += '<div class="how-title" style="font-size:12px">Progression</div>';
-  h += '<div class="how-small"><strong>Barbell:</strong> +5 lbs when all sets complete</div>';
-  h += '<div class="how-small"><strong>Dumbbell:</strong> +2.5\u20135 lbs per hand</div>';
-  h += '<div class="how-small"><strong>Failed twice?</strong> Drop 10%, rebuild</div>';
-  h += '</div></div>';
-
+  h += '<div class="card" style="margin-bottom:16px"><div class="card-title">12 Weeks</div>';
+  WEEKS.forEach(function(note, i) {
+    h += '<div class="wk-row"><span class="wk-badge">' + (i+1) + '</span><div class="wk-note">' + note + '</div></div>';
+  });
   h += '</div>';
   return h;
 }
@@ -1276,7 +1560,7 @@ function renderHistoryTab() {
     h += '<div class="hist-card" style="cursor:pointer" onclick="editEntry(' + i + ')">';
     h += '<div class="hist-left">';
     h += '<div class="hist-day">' + w.name + ' \u2014 ' + w.sub + '</div>';
-    h += '<div class="hist-date">' + entry.date + (entry.duration ? ' &bull; ' + entry.duration : '') + (entry.warmup ? ' &bull; WU: ' + entry.warmup.substring(0, 30) : '') + '</div>';
+    h += '<div class="hist-date">' + entry.date + (entry.week ? ' &bull; Wk ' + entry.week : '') + (entry.duration ? ' &bull; ' + entry.duration : '') + (entry.warmup ? ' &bull; WU: ' + entry.warmup.substring(0, 30) : '') + '</div>';
     h += '</div>';
     h += '<div class="hist-right">';
     if (entry.notes) h += '<div class="hist-stat" style="max-width:200px;text-align:right">' + entry.notes.substring(0, 60) + (entry.notes.length > 60 ? '...' : '') + '</div>';
@@ -1290,7 +1574,7 @@ function renderHistoryTab() {
 
 function renderProgramTab() {
   var h = '<div class="prog-grid-ipad">';
-  ["A","B","C"].forEach(function(k) {
+  weekKeys().lift.concat(weekKeys().pt).forEach(function(k) {
     var w = WORKOUTS[k];
     h += '<div class="card" style="margin-bottom:14px">';
     h += '<div class="card-title" style="color:var(--accent)">' + w.name + ' \u2014 ' + w.sub + '</div>';
@@ -1448,10 +1732,12 @@ function startWorkout(key) {
 
   if (isResume) {
     sessionStart = draft.sessionStart;
+    if (draft.week) buildProgram(draft.week);
     activeSwaps = draft.activeSwaps || {};
     warmupSeconds = draft.warmupSeconds || 0;
   } else if (!isRerender) {
     sessionStart = Date.now();
+    activeSwaps = {};
   }
 
   currentWorkoutKey = key;
@@ -1470,14 +1756,11 @@ function startWorkout(key) {
   h += '<div class="wo-sub">' + w.sub + '</div>';
   h += '</div>';
 
+  h += '<div class="week-row"><button class="print-btn" onclick="printSheets([\'' + key + '\'], activeSwaps)">Print this workout</button></div>';
+
   // Warmup
-  h += '<div class="warmup-card">';
-  h += '<div class="warmup-header">';
-  h += '<div class="warmup-label">Warmup</div>';
-  h += '<button class="warmup-timer-btn' + (warmupTimer ? ' active' : '') + '" id="warmup-timer-btn" onclick="toggleWarmupTimer()">' + (warmupTimer ? fmtElapsed(warmupSeconds) : 'Start Timer') + '</button>';
-  h += '</div>';
-  h += '<input class="warmup-input" id="warmup-desc" placeholder="e.g. 5 min treadmill jog, band pull-aparts, arm circles...">';
-  h += '</div>';
+  h += blockCard('Warmup', 'wu-timer', w.mins, w.warmup);
+  h += '<input class="warmup-input" id="warmup-desc" placeholder="Warmup notes..."></div>';
 
   // Exercises
   h += '<div class="ex-grid-ipad">';
@@ -1490,7 +1773,7 @@ function startWorkout(key) {
     h += '<div class="ex-card" id="ex-' + ei + '">';
     h += '<div class="ex-top">';
     h += '<div class="ex-row1">';
-    h += '<div class="ex-id"><span class="ex-num">' + (ei+1) + '</span>';
+    h += '<div class="ex-id"><span class="ex-num">' + (ex.tag || ei+1) + '</span>';
     if (hasAlts) {
       h += '<span class="ex-name-swap" onclick="toggleSwapPicker(\'' + key + '\',' + ei + ')">' + ex.n + ' <span class="swap-arrow" id="swap-arrow-' + ei + '">\u25BC</span></span>';
     } else {
@@ -1528,14 +1811,14 @@ function startWorkout(key) {
     h += '<div class="sets-grid">';
     h += '<div class="sets-head">';
     h += '<div class="sh-set">Set</div>';
-    h += '<div class="sh-wt corey">Weight</div>';
+    h += '<div class="sh-wt corey">' + (w.pt ? 'Band / note' : 'Weight') + '</div>';
     h += '<div class="sh-chk"></div>';
     h += '</div>';
 
     for (var si = 0; si < ex.s; si++) {
       h += '<div class="set-row">';
       h += '<div class="sr-num">' + (si+1) + '</div>';
-      h += '<input class="sr-input corey" id="cw-' + ei + '-' + si + '" placeholder="\u2014" inputmode="numeric">';
+      h += '<input class="sr-input corey" id="cw-' + ei + '-' + si + '" placeholder="\u2014" inputmode="' + (w.pt ? 'text' : 'decimal') + '">';
       h += '<button class="sr-chk" id="cd-' + ei + '-' + si + '" onclick="toggleCheck(\'' + key + '\',' + ei + ',' + si + ',\'cd\')">\u2713</button>';
       h += '</div>';
     }
@@ -1544,7 +1827,7 @@ function startWorkout(key) {
   h += '</div>';
 
   // Cooldown
-  h += '<div class="section-bar" style="margin-top:18px"><div class="section-label">Cooldown</div><div class="section-text">5\u201310 min stretching</div></div>';
+  h += '<div style="margin-top:18px">' + blockCard(w.pt ? 'Cooldown' : 'Stretch', 'cd-timer', w.pt ? 3 : 10, w.stretch) + '</div></div>';
 
   // Notes
   h += '<div class="notes-section">';
@@ -1684,6 +1967,7 @@ function saveWorkout(dayKey) {
 
   var entry = {
     day: dayKey,
+    week: currentWeek,
     date: dateStr(new Date()),
     duration: fmtElapsed(elapsed),
     warmup: warmupDesc,
@@ -2045,6 +2329,7 @@ if ('serviceWorker' in navigator) {
 /* ========================================
    INIT
    ======================================== */
+buildProgram(loadWeek());
 showHome();
 </script>
 </body>
