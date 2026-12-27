@@ -21,6 +21,7 @@ A Progressive Web App (PWA) for tracking strength training workouts in the garag
 - **Exercise Swaps** - Tap "Swap exercise" to pick an alternative
 - **Edit Workouts** - Rename an exercise, change sets, reps or rest, add or remove exercises, and reset to the plan (saved on the device)
 - **Diet** - Meal schedule, weekly menu, grocery list and a printable plan; daily goals are typed in the app and stay in the browser
+- **Auto Sync (optional)** - Turn it on in the Sync tab to keep devices in step through a small private service (`sync-server/`). Off by default; data only leaves a device after you turn it on, and access needs your sync key
 - **Last Time** - Your most recent weights show under each exercise
 - **Warmup Section** - Custom description and timer at the start of each workout
 - **Rest Timers** - Start when you check off a set, keep time while the phone sleeps, and the screen stays on during a workout where the browser allows it

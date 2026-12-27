@@ -1,7 +1,8 @@
-var CACHE_NAME = 'boser-gym-v18';
+var CACHE_NAME = 'boser-gym-v19';
 var urlsToCache = [
   './index.html',
   './diet.js',
+  './sync.js',
   './icon-192.png',
   './icon-512.png',
   './icon-180.png',
@@ -19,6 +20,8 @@ self.addEventListener('install', function(event) {
 });
 
 self.addEventListener('fetch', function(event) {
+  /* the sync service is never cached or intercepted */
+  if (event.request.method !== 'GET' || event.request.url.indexOf('.up.railway.app/') > 0) return;
   // Network-first for the page and its script (so updates are picked up), cache-first for icons
   var path = event.request.url.split('?')[0];
   if (path.endsWith('.html') || path.endsWith('/') || path.endsWith('.js')) {
