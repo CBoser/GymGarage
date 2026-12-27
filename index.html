@@ -957,6 +957,27 @@ body {
   .last-wt { font-size:13px; font-weight:700; color:var(--accent); margin-top:4px; }
   .swap-btn { margin-top:10px; padding:10px 14px; min-height:44px; font:inherit; font-size:13px; font-weight:600; color:inherit; background:none; border:1.5px solid rgba(128,128,128,.35); border-radius:10px; cursor:pointer; }
 
+  .cal { margin-bottom:16px; }
+  .cal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .cal-head button { width:44px; height:44px; font-size:24px; background:none; border:0; color:inherit; cursor:pointer; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:4px; }
+  .cal-dow { text-align:center; font-size:11px; font-weight:700; color:var(--muted); }
+  .cal-day { min-height:46px; padding:4px 0; font:inherit; color:inherit; background:none; border:1px solid rgba(128,128,128,.2); border-radius:8px; cursor:pointer; }
+  .cal-day span { display:block; font-size:14px; font-weight:700; }
+  .cal-day small { font-size:10px; color:var(--muted); }
+  .cal-day.trip { background:#fbe3d3; border-color:var(--accent); }
+  .cal-day.done { background:#e3f6e8; }
+  .cal-day.sel { border:2.5px solid var(--text, #1a1a1a); }
+  .ver { display:flex; gap:8px; margin-top:8px; }
+  .ver button { min-height:48px; font:inherit; font-weight:700; border-radius:12px; border:1.5px solid rgba(128,128,128,.35); background:none; color:inherit; cursor:pointer; }
+  .ver .ver-start { flex:1; }
+  .ver .ver-start.best { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .ver .ver-print { padding:0 14px; }
+  .trip-row { display:flex; justify-content:space-between; align-items:center; margin:10px 0; font-size:14px; }
+  .trip-row button { min-height:40px; font:inherit; background:none; border:0; color:var(--muted); cursor:pointer; }
+  .cal input { display:block; width:100%; box-sizing:border-box; margin:6px 0; padding:11px; font:inherit; font-size:16px; border:1.5px solid rgba(128,128,128,.35); border-radius:10px; }
+  .cal label { display:block; font-size:13px; color:var(--muted); }
+
   @media print {
   @page { size: letter portrait; margin: 0.4in; }
   html, body { height:auto; background:#fff; color:#000; }
@@ -1278,6 +1299,45 @@ function fillSession(list) {
   if (mins < 3) return;
   list.push(ex("D1", "Rower Finisher", 1, mins + ":00", 0, "Steady pace, you can still talk in short sentences"));
 }
+/* ---- Modified days: hotel gym, room only, short ---- */
+var HOTEL_WARMUP = ["3 min easy on the treadmill or bike","World\u2019s greatest stretch, 3 per side","Arm circles, 15 each way","10 bodyweight squats and 10 glute bridges","1\u20132 light warm-up sets of your first pair"];
+var ROOM_WARMUP = ["3 min march in place or walk the hall","World\u2019s greatest stretch, 3 per side","Arm circles, 15 each way","10 easy squats and 10 glute bridges"];
+var TRAVEL_STRETCH = ["Kneeling hip flexor stretch, 1 min per side","Hamstring stretch, 45s per side","Standing calf stretch, 45s per side","Doorway chest stretch, 1 min","Child\u2019s pose, 1 min","Figure 4 stretch, 45s per side"];
+/* [name, reps, cue] in order A1 A2 B1 B2 C1 C2 */
+var HOTEL = {
+  A: [["Goblet Squat","10","Sit between heels"],["DB Bench Press","10","Or push-ups if there is no bench"],["One-Arm DB Row","10 ea","Hand on bench, elbow to hip"],["DB Romanian Deadlift","12","Push hips back, flat back"],["Dead Bug","8 ea","Low back pressed to floor"],["DB Lateral Raise","12","Stop at shoulder height"]],
+  B: [["DB Reverse Lunge","8 ea","Step back, front heel down"],["DB Shoulder Press","10","Ribs down"],["Chest-Supported DB Row","12","Lie face down on an incline bench"],["DB Curl","12","Elbows stay at your sides"],["Side Plank","20s ea","Straight line"],["DB Hip Thrust","12","Squeeze at the top"]],
+  C: [["DB Romanian Deadlift","10","DBs close to legs"],["Incline DB Press","10","Elbows at 45 degrees"],["DB Split Squat","8 ea","Hold something if needed"],["DB Rear Delt Fly","12","Hinge forward, light"],["Suitcase Carry","30s ea","One DB, no leaning"],["DB Overhead Triceps Extension","12","Elbows in"]]
+};
+var ROOM = {
+  A: [["Bodyweight Squat","15","3s down, 1s pause"],["Push-Up","8\u201312","Hands on the desk if needed"],["Prone W Raise","12","Face down, squeeze shoulder blades"],["Glute Bridge","15","2s hold at the top"],["Dead Bug","8 ea","Low back pressed to floor"],["Plank","30s","Squeeze glutes"]],
+  B: [["Reverse Lunge","10 ea","Hold the wall if needed"],["Pike Push-Up","6\u20138","Hips high, head toward floor"],["Prone Y Raise","10","Thumbs up"],["Single-Leg Glute Bridge","10 ea","Hips level"],["Side Plank","20s ea","Straight line"],["Calf Raise","15","Slow down"]],
+  C: [["Single-Leg RDL","8 ea","Hips square, reach long"],["Push-Up","8\u201312","Full range"],["Split Squat","8 ea","Back knee toward floor"],["Superman","12","Lift chest and thighs"],["Bird Dog","8 ea","Do not rotate"],["Wall Sit","30s","Thighs near level"]]
+};
+function travelList(table, k, week, phase) {
+  return table[k].map(function(x, i) {
+    var tag = ["A1","A2","B1","B2","C1","C2"][i];
+    var reps = (table === HOTEL && phase > 0 && i < 2) ? x[1].replace("10", "8") : x[1];
+    return ex(tag, x[0], i < 2 ? MAIN_SETS[week-1] : OTHER_SETS[week-1], reps, i < 2 ? 60 : 45, x[2]);
+  });
+}
+function addVariants(key, base, k, week, phase) {
+  function make(suffix, label, props) {
+    var w = {}; for (var p in base) w[p] = base[p];
+    for (var q in props) w[q] = props[q];
+    w.sub = base.sub + ' \u2022 ' + label;
+    WORKOUTS[key + suffix] = w;
+  }
+  if (base.pt) { make('-s', 'Short', { exs: base.exs.slice(0, 8) }); return; }
+  var walk = ex("D1", "Cardio Finisher", 1, "8:00", 0, "Treadmill, bike or a brisk walk at a talking pace");
+  make('-h', 'Hotel gym', { exs: travelList(HOTEL, k, week, phase).concat([walk]), warmup: HOTEL_WARMUP, stretch: TRAVEL_STRETCH });
+  make('-r', 'Room only', { exs: travelList(ROOM, k, week, phase).concat([walk]), warmup: ROOM_WARMUP, stretch: TRAVEL_STRETCH });
+  make('-s', 'Short', { exs: base.exs.slice(0, 4).map(function(e) {
+    var c = {}; for (var p in e) c[p] = e[p];
+    c.s = 2; c.alts = e.alts.map(function(a) { var d = {}; for (var q in a) d[q] = a[q]; d.s = 2; return d; });
+    return c;
+  }), mins: 5, smins: 5, warmup: LIFT_WARMUP.slice(0, 1).concat(LIFT_WARMUP.slice(-1)), stretch: LIFT_STRETCH.slice(0, 3) });
+}
 function buildProgram(week) {
   currentWeek = week;
   var p = phaseOf(week);
@@ -1301,11 +1361,13 @@ function buildProgram(week) {
     /* key includes the phase so history shows what was really done */
     for (var i = 0; i < 3; i++) {
       WORKOUTS["G" + (i+1) + m.k] = { name: m.name, sub: m.sub, dow: m.dow, focus: PHASES[i].name, exs: i === p ? list : dayLists(i)[m.k], warmup: LIFT_WARMUP, stretch: LIFT_STRETCH, mins: 10 };
+      addVariants("G" + (i+1) + m.k, WORKOUTS["G" + (i+1) + m.k], m.k, week, i);
     }
   });
   Object.keys(PT).forEach(function(k) {
     var d = PT[k];
     WORKOUTS[k] = { name: d.name, sub: d.sub, dow: d.dow, focus: "PT", exs: d.exs, warmup: [], stretch: [], mins: 0, pt: true };
+    addVariants(k, WORKOUTS[k]);
   });
 }
 function weekKeys() {
@@ -1421,7 +1483,7 @@ function sheetHTML(key, swaps) {
     for (var s = 0; s < cols; s++) h += '<td class="s-set' + (s >= e.s ? ' off' : '') + '"></td>';
     h += '</tr>';
   });
-  h += '</table><h2>Stretch (10 min)</h2><ul>';
+  h += '</table><h2>Stretch (' + (w.smins || 10) + ' min)</h2><ul>';
   w.stretch.forEach(function(t) { h += '<li>\u2610 ' + t + '</li>'; });
   h += '</ul><div class="s-notes">Notes:</div></section>';
   return h;
@@ -1594,12 +1656,17 @@ function renderHome() {
   // Nav tabs
   h += '<div class="nav-tabs">';
   h += '<button class="nav-tab ' + (currentTab === 'workout' ? 'active' : '') + '" onclick="switchTab(\'workout\')">Workouts</button>';
+  h += '<button class="nav-tab ' + (currentTab === 'calendar' ? 'active' : '') + '" onclick="switchTab(\'calendar\')">Calendar</button>';
   h += '<button class="nav-tab ' + (currentTab === 'history' ? 'active' : '') + '" onclick="switchTab(\'history\')">History</button>';
   h += '<button class="nav-tab ' + (currentTab === 'program' ? 'active' : '') + '" onclick="switchTab(\'program\')">Program</button>';
   h += '<button class="nav-tab ' + (currentTab === 'sync' ? 'active' : '') + '" onclick="switchTab(\'sync\')">Sync</button>';
   h += '</div>';
 
-  if (currentTab === 'workout') {
+  buildProgram(loadWeek());
+  if (currentTab === 'calendar') {
+    h += renderCalendarTab();
+    buildProgram(loadWeek());
+  } else if (currentTab === 'workout') {
     h += renderWorkoutTab();
   } else if (currentTab === 'history') {
     h += renderHistoryTab();
@@ -1635,8 +1702,9 @@ function todayCard(draft) {
   var resume = draft && WORKOUTS[draft.dayKey];
   if (resume) k = draft.dayKey;
   if (!k) return '<div class="today"><div class="today-kicker">Today \u2022 ' + dow + '</div><div class="today-name">Rest day</div><div class="today-sub">Walk, or pick a yoga video below.</div></div>';
+  if (!resume && tripOn(iso(new Date())) && !WORKOUTS[k].pt) k += '-h';
   var w = WORKOUTS[k];
-  var done = loadHistory().some(function(e) { return e.day === k && e.date === dateStr(new Date()); });
+  var done = loadHistory().some(function(e) { return e.day.split('-')[0] === k.split('-')[0] && e.date === dateStr(new Date()); });
   return '<div class="today"><div class="today-kicker">' + (resume ? 'In progress' : 'Today \u2022 ' + dow) + '</div><div class="today-name">' + w.name + '</div><div class="today-sub">' + w.sub + ' \u2022 ' + w.exs.length + (w.pt ? ' moves' : ' exercises') + '</div>' +
     '<button class="today-btn" onclick="startWorkout(\'' + k + '\')">' + (resume ? 'Resume workout' : done ? 'Done today \u2713 Do it again' : 'Start workout') + '</button></div>';
 }
@@ -1644,6 +1712,84 @@ function updateProgress() {
   var el = document.getElementById('wo-progress');
   if (el) el.textContent = document.querySelectorAll('.ex-card.complete').length + ' of ' + document.querySelectorAll('.ex-card').length + ' done';
 }
+var PLAN_START = new Date(2026, 11, 28);
+var VERSION_NAMES = { '': 'Full', '-s': 'Short', '-h': 'Hotel gym', '-r': 'Room only' };
+function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth()+1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function fromIso(t) { var a = t.split('-'); return new Date(+a[0], a[1]-1, +a[2]); }
+function loadTrips() {
+  try { var t = localStorage.getItem('bgym_trips'); if (t) return JSON.parse(t); } catch (e) {}
+  return [];
+}
+function saveTrips(t) { try { localStorage.setItem('bgym_trips', JSON.stringify(t)); } catch (e) {} }
+function tripOn(day) { return loadTrips().filter(function(t) { return day >= t.from && day <= t.to; })[0]; }
+function planOn(date) {
+  var n = Math.round((date - PLAN_START) / 86400000);
+  if (n < 0 || n >= 84) return null;
+  var week = Math.floor(n / 7) + 1, m = [null,'P1','A','P2','B','P3','C'][date.getDay()];
+  if (!m) return { week: week, key: null };
+  return { week: week, key: m.length === 1 ? 'G' + (phaseOf(week) + 1) + m : m };
+}
+var calMonth = null, calDay = null;
+function clampDay(d) { var end = new Date(2027, 2, 21); return d < PLAN_START ? PLAN_START : d > end ? end : d; }
+function renderCalendarTab() {
+  if (!calDay) { calDay = iso(clampDay(new Date())); calMonth = calDay.slice(0, 7); }
+  var y = +calMonth.slice(0, 4), m = +calMonth.slice(5) - 1;
+  var done = {}; loadHistory().forEach(function(e) { if (e.timestamp) done[iso(new Date(e.timestamp))] = true; });
+  var h = '<div class="card cal"><div class="cal-head"><button onclick="moveMonth(-1)" aria-label="Previous month">\u2039</button><strong>' +
+    new Date(y, m, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' }) + '</strong><button onclick="moveMonth(1)" aria-label="Next month">\u203A</button></div><div class="cal-grid">';
+  ['S','M','T','W','T','F','S'].forEach(function(d) { h += '<div class="cal-dow">' + d + '</div>'; });
+  for (var i = 0; i < new Date(y, m, 1).getDay(); i++) h += '<div></div>';
+  for (var d = 1; d <= new Date(y, m+1, 0).getDate(); d++) {
+    var date = new Date(y, m, d), id = iso(date), p = planOn(date);
+    var label = !p ? '' : !p.key ? 'Rest' : p.key.charAt(0) === 'P' ? 'PT' + p.key.charAt(1) : 'L' + ('ABC'.indexOf(p.key.charAt(2)) + 1);
+    h += '<button class="cal-day' + (tripOn(id) ? ' trip' : '') + (id === calDay ? ' sel' : '') + (done[id] ? ' done' : '') + '" onclick="pickDay(\'' + id + '\')"><span>' + d + '</span><small>' + label + (done[id] ? ' \u2713' : '') + '</small></button>';
+  }
+  h += '</div></div>' + dayDetail(calDay);
+  h += '<div class="card cal"><div class="card-title">Out of town</div>';
+  loadTrips().forEach(function(t, i) {
+    h += '<div class="trip-row"><span><strong>' + esc(t.name) + '</strong><br>' + shortDate(t.from) + ' \u2013 ' + shortDate(t.to) + '</span><button onclick="removeTrip(' + i + ')">Remove</button></div>';
+  });
+  h += '<input id="trip-name" placeholder="City or hotel" aria-label="City or hotel"><label>From <input type="date" id="trip-from"></label><label>To <input type="date" id="trip-to"></label><button class="print-btn" onclick="addTrip()">Add trip</button></div>';
+  return h;
+}
+function shortDate(t) { return fromIso(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+function dayDetail(id) {
+  var p = planOn(fromIso(id)), trip = tripOn(id);
+  var h = '<div class="today"><div class="today-kicker">' + shortDate(id) + (p ? ' \u2022 Week ' + p.week : '') + (trip ? ' \u2022 ' + esc(trip.name) : '') + '</div>';
+  if (!p) return h + '<div class="today-name">Outside the plan</div></div>';
+  if (!p.key) return h + '<div class="today-name">Rest day</div><div class="today-sub">Walk, or a yoga video from the Workouts tab.</div></div>';
+  buildProgram(p.week);
+  var w = WORKOUTS[p.key], versions = w.pt ? ['', '-s'] : ['', '-s', '-h', '-r'];
+  var best = trip && !w.pt ? '-h' : '';
+  h += '<div class="today-name">' + w.name + '</div><div class="today-sub">' + w.sub + '</div>';
+  if (trip && w.pt) h += '<div class="today-sub">Works in a hotel room. Pack your bands.</div>';
+  h += '<div class="ver-list">';
+  versions.forEach(function(v) {
+    var k = p.key + v;
+    h += '<div class="ver"><button class="ver-start' + (v === best ? ' best' : '') + '" onclick="startDated(\'' + k + '\',' + p.week + ')">' + VERSION_NAMES[v] + ' \u2022 ' + WORKOUTS[k].exs.length + (w.pt ? ' moves' : ' exercises') + '</button><button class="ver-print" onclick="printDated(\'' + k + '\',' + p.week + ')">Print</button></div>';
+  });
+  return h + '</div></div>';
+}
+function pickDay(id) { calDay = id; renderHome(); }
+function moveMonth(n) {
+  var d = new Date(+calMonth.slice(0, 4), +calMonth.slice(5) - 1 + n, 1), t = iso(d).slice(0, 7);
+  if (t < '2026-12' || t > '2027-03') return;
+  calMonth = t; renderHome();
+}
+function addTrip() {
+  var name = document.getElementById('trip-name').value.trim() || 'Trip', a = document.getElementById('trip-from').value, b = document.getElementById('trip-to').value;
+  if (!a || !b || b < a) { alert('Pick a start date and an end date.'); return; }
+  var t = loadTrips(); t.push({ name: name, from: a, to: b }); saveTrips(t);
+  calDay = a; calMonth = a.slice(0, 7); renderHome();
+}
+function removeTrip(i) {
+  var t = loadTrips();
+  if (!confirm('Remove the ' + t[i].name + ' trip?')) return;
+  t.splice(i, 1); saveTrips(t); renderHome();
+}
+function startDated(key, week) { buildProgram(week); startWorkout(key); }
+function printDated(key, week) { buildProgram(week); printSheets([key]); }
+
 function renderWorkoutTab() {
   var h = '';
   var draft = loadDraft();
@@ -1966,7 +2112,7 @@ function startWorkout(key) {
   h += '</div>';
 
   // Cooldown
-  if (!w.pt) h += '<div style="margin-top:18px">' + blockCard('Stretch', 'cd-timer', 10, w.stretch, VIDEOS.stretch) + '</div></div>';
+  if (!w.pt) h += '<div style="margin-top:18px">' + blockCard('Stretch', 'cd-timer', w.smins || 10, w.stretch, VIDEOS.stretch) + '</div></div>';
 
   // Notes
   h += '<div class="notes-section">';
