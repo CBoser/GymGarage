@@ -971,6 +971,15 @@ body {
   .meal-times summary { min-height:44px; display:flex; align-items:center; font-weight:700; font-size:16px; cursor:pointer; }
   .meal-times summary::before { content:'\25B8'; margin-right:8px; }
   .meal-times[open] summary::before { content:'\25BE'; }
+  .autosync { margin-bottom:18px; }
+  .autosync-status { font-size:14px; font-weight:700; margin:10px 0; }
+  .autosync-msg { font-size:14px; color:var(--accent); margin:0 0 10px; }
+  .autosync-wide, .autosync-off { width:100%; margin-top:10px; }
+  .autosync-off { color:var(--muted); }
+  .autosync-label { display:block; font-size:13px; color:var(--muted); margin:16px 0 6px; }
+  .autosync-key { margin-top:10px; }
+  .autosync .warmup-input { display:block; width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid var(--border); border-radius:10px; background:#fff; font-size:16px; }
+  .autosync-key .sync-textarea { min-height:0; font-size:14px; }
   .prog-note { font-size:13px; color:var(--muted); margin:0 2px 14px; }
   .prog-ex { display:flex; gap:10px; align-items:flex-start; margin-bottom:12px; }
   .prog-tag { background:var(--accent); color:#fff; border-radius:50%; width:26px; height:26px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; margin-top:1px; }
@@ -1068,7 +1077,8 @@ body {
 <div class="app" id="app"></div>
 <div id="print-area"></div>
 
-<script src="diet.js?v=18"></script>
+<script src="sync.js?v=19"></script>
+<script src="diet.js?v=19"></script>
 <script>
 /* ========================================
    DATA
@@ -2134,9 +2144,9 @@ function renderProgramTab() {
 
 function renderSyncTab() {
   var hist = loadHistory();
-  var h = '';
+  var h = typeof syncCard === 'function' ? syncCard() : '';
   h += '<div class="sync-section">';
-  h += '<div class="sync-title">Sync Between Devices</div>';
+  h += '<div class="sync-title">Manual Backup</div>';
   h += '<div class="sync-desc">Transfer your workout data between your phone and iPad.<br>You have <strong>' + hist.length + '</strong> workout' + (hist.length !== 1 ? 's' : '') + ' on this device.</div>';
 
   // Export/Import buttons
