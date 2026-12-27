@@ -1179,7 +1179,7 @@ var LIFT_WARMUP = [
   "Foam roll quads, glutes and upper back, 2 min",
   "World\u2019s greatest stretch, 3 per side",
   "Band pull-aparts and arm circles, 15 each",
-  "Bodyweight squats and glute bridges, 10 each",
+  "Cat cow, 30s, then mini squats and glute bridges, 10 each",
   "1\u20132 light warm-up sets of your first pair"
 ];
 var LIFT_STRETCH = [
@@ -1189,7 +1189,7 @@ var LIFT_STRETCH = [
   "Standing calf stretch, 45s per side",
   "Upper back over the yoga wheel, gently, 1 min",
   "Doorway chest stretch and child\u2019s pose, 1 min each",
-  "Knee hug, 30s per side"
+  "Figure 4 stretch, 45s per side"
 ];
 var PT_WARMUP = ["3 min easy on the rower", "Leg swings, 10 each way per leg"];
 var PT_COOLDOWN = ["Roll calves, shins and bottoms of feet, 2 min", "Standing calf stretch, 45s per side", "Kneeling hip flexor stretch, 45s per side", "Knee hug, 30s per side"];
@@ -1201,24 +1201,24 @@ var PT = {
     ex("3","Banded Inversion",2,"15 ea",30,"Turn sole in, knee still"),
     ex("4","Single-Leg Calf Raise",2,"10 ea",30,"Full height, slow down"),
     ex("5","Flamingo with Table",2,"30s ea",30,"Light fingertips on table"),
-    ex("6","Forward Step-Up",2,"10 ea",30,"Knee tracks over toes")
-  ]},
+    ex("6","Forward Step-Up",2,"10 ea",30,"Knee tracks over toes",[["Forward Step-Down","8 ea","Lower slowly, tap the heel"]])
+  ], cool: ["Standing calf stretch, 45s per side", "Seated hamstring stretch, 45s per side", "Standing groin stretch, 30s per side", "Standing quad stretch, 30s per side", "Roll calves and bottoms of feet, 1 min"] },
   P2: { name: "PT 2", sub: "Hips + Glutes", dow: "Wed", exs: [
     ex("1","Banded Bridge",2,"15",30,"Press knees out"),
     ex("2","Banded Side Steps",2,"10 ea way",30,"Stay low, toes forward"),
-    ex("3","Side-Lying Leg Raise",2,"12 ea",30,"Lead with the heel"),
+    ex("3","Banded Clamshell",2,"12 ea",30,"Feet together, hips still",[["Side-Lying Leg Raise","12 ea","Lead with the heel"]]),
     ex("4","Bridge Curl",2,"8",30,"Hips stay up as heels slide"),
-    ex("5","Wall Back Extension",2,"10",30,"Slow and controlled"),
+    ex("5","Wall Back Extension",2,"10",30,"Slow and controlled",[["Posterior Pelvic Tilt","10","Flatten low back to the floor"]]),
     ex("6","Crescent Lunge",2,"30s ea",30,"Tuck hips, reach tall")
-  ]},
+  ], cool: ["Figure 4 stretch, 45s per side", "Kneeling adductor stretch, 30s per side", "Side-lying quad stretch, 30s per side", "Kneeling hip flexor stretch with reach, 30s per side", "Happy baby, 1 min"] },
   P3: { name: "PT 3", sub: "Single Leg + Balance", dow: "Fri", exs: [
-    ex("1","Single-Leg RDL",2,"8 ea",30,"Hips square"),
-    ex("2","Supported Single-Leg Squat",2,"6 ea",45,"Sit to a box, hold support"),
-    ex("3","Forward Step-Up",2,"10 ea",30,"Drive through the whole foot"),
+    ex("1","Single-Leg RDL",2,"8 ea",30,"Hips square",[["Hip Hinge with Towel Pull","10","Push hips back, flat back"]]),
+    ex("2","Single-Leg Chair Squat",2,"6 ea",45,"Sit back with control, hold support if needed",[["Supported Rear-Foot Split Squat","6 ea","Rear foot on bench, hold support"],["Mini Squat","12","Small, smooth range"]]),
+    ex("3","Forward Step-Down",2,"8 ea",30,"Lower slowly, tap the heel",[["Forward Step-Up","10 ea","Drive through the whole foot"]]),
     ex("4","Flamingo with Table",2,"30s ea",30,"Stand tall"),
     ex("5","Single-Leg Calf Raise",2,"10 ea",30,"Pause at top"),
-    ex("6","Crescent Lunge",2,"30s ea",30,"Breathe")
-  ]}
+    ex("6","Plank",2,"20\u201330s",30,"Straight line, breathe",[["Elevated Down Dog","30s","Hands on bench, hips back"]])
+  ], cool: ["Cat cow, 1 min", "Knee rocking, 1 min", "Lower-body nerve glide, gentle, 30s per side", "Child\u2019s pose (floor or seated), 1 min", "Standing side bend with reach, 30s per side"] }
 };
 
 function loadWeek() {
@@ -1246,7 +1246,7 @@ function buildProgram(week) {
   });
   Object.keys(PT).forEach(function(k) {
     var d = PT[k];
-    WORKOUTS[k] = { name: d.name, sub: d.sub, dow: d.dow, focus: "PT", exs: d.exs, warmup: PT_WARMUP, stretch: PT_COOLDOWN, mins: 4, pt: true };
+    WORKOUTS[k] = { name: d.name, sub: d.sub, dow: d.dow, focus: "PT", exs: d.exs, warmup: PT_WARMUP, stretch: d.cool || PT_COOLDOWN, mins: 4, pt: true };
   });
 }
 function weekKeys() {
