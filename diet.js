@@ -136,7 +136,7 @@ function portionPlan() {
   var oz = Math.max(3, Math.round((p - 4) / 7.5 * 2) / 2);
   var cups = Math.max(0, (c - 10) / 45);
   var tsp = Math.max(0, Math.round((f - oz * 1.2) / 4.5));
-  return { keep: keep.map(function(s) { return s[0]; }), dropped: SNACKS.filter(function(s) { return keep.indexOf(s) < 0; }).map(function(s) { return DIET.schedule[s[0]][2] + ' (' + DIET.schedule[s[0]][0] + ')'; }),
+  return { keep: keep.map(function(s) { return s[0]; }), dropped: SNACKS.filter(function(s) { return keep.indexOf(s) < 0; }).map(function(s) { var r = sched()[s[0]]; return r[2] + ' (' + r[0] + ')'; }),
     oz: oz, cups: frac(cups, 0.25), cupsNum: cups, tsp: tsp, p: Math.round(p), c: Math.round(c), f: Math.round(f), kcal: Math.round(left.cal / 3 / 10) * 10 };
 }
 function refreshPortions() {
@@ -163,7 +163,8 @@ function dayMeals(id, trip, rest) {
   var p = id.split('-'), date = new Date(+p[0], p[1] - 1, +p[2]), dow = date.getDay(), weekend = dow === 0 || dow === 6;
   var menu = DIET.week[(dow + 6) % 7], plan = portionPlan(), skipped = [];
   var rows = [];
-  DIET.schedule.forEach(function(r, i) {
+  byTime(sched(), weekend ? 1 : 0).forEach(function(r) {
+    var i = r[4];
     var time = weekend ? r[1] : r[0], food = r[3];
     if (!food || time === '(skip)') return;
     if (plan && SNACKS.some(function(s) { return s[0] === i; }) && plan.keep.indexOf(i) < 0) { skipped.push(r[2] + ' (' + time + ')'); return; }
@@ -181,6 +182,64 @@ function dayMeals(id, trip, rest) {
   return h + '</div>';
 }
 
+/* ---- Your own meal times and foods. Saved only in this browser (bgym_schedule). ---- */
+var dietEditing = false;
+function loadSched() {
+  try { var s = JSON.parse(localStorage.getItem('bgym_schedule') || '{}'); return s && typeof s === 'object' ? s : {}; } catch(e) { return {}; }
+}
+function dietText(t, max) { return String(t || '').replace(/[<>&"\\]/g, '').trim().slice(0, max); }
+/* "3:30 PM" <-> "15:30"; anything else (like "(skip)") is no time */
+function to24(t) {
+  var m = String(t).match(/^(\d{1,2}):(\d{2}) ([AP])M$/);
+  if (!m) return '';
+  var h = +m[1] % 12 + (m[3] === 'P' ? 12 : 0);
+  return ('0' + h).slice(-2) + ':' + m[2];
+}
+function to12(t) {
+  var m = String(t).match(/^(\d{2}):(\d{2})$/);
+  if (!m || +m[1] > 23 || +m[2] > 59) return '(skip)';
+  var h = +m[1];
+  return ((h + 11) % 12 + 1) + ':' + m[2] + (h < 12 ? ' AM' : ' PM');
+}
+function mins(t) { var x = to24(t); return x ? +x.slice(0, 2) * 60 + +x.slice(3) : 9999; }
+/* The schedule with your changes applied: [workday, weekend, meal, food, row number] */
+function sched() {
+  var o = loadSched();
+  return DIET.schedule.map(function(r, i) {
+    var c = o[i] || {};
+    return [c.wd ? to12(c.wd) : r[0], c.we !== undefined ? to12(c.we) : r[1], r[2], c.food !== undefined ? dietText(c.food, 160) : r[3], i];
+  });
+}
+function byTime(rows, col) { return rows.slice().sort(function(a, b) { return mins(a[col]) - mins(b[col]) || a[4] - b[4]; }); }
+function saveSched(i, field, value) {
+  var o = loadSched(); o[i] = o[i] || {};
+  if (field === 'food') o[i].food = dietText(value, 160);
+  else if (field === 'wd') { if (/^\d{2}:\d{2}$/.test(value)) o[i].wd = value; else delete o[i].wd; }
+  else if (field === 'we') o[i].we = /^\d{2}:\d{2}$/.test(value) ? value : '';
+  try { localStorage.setItem('bgym_schedule', JSON.stringify(o)); } catch(e) {}
+}
+function editSched(on) { dietEditing = on; renderHome(); }
+function resetSched() {
+  if (!confirm('Put every meal time and food back to the original schedule?')) return;
+  try { localStorage.removeItem('bgym_schedule'); } catch(e) {}
+  dietEditing = false; renderHome();
+}
+function schedEditor() {
+  var box = 'min-height:44px;font-size:16px;padding:6px;border:1.5px solid #999;border-radius:8px';
+  var h = '<p style="font-size:13px;margin:8px 0">Changes save as you go, on this phone only. Leave the weekend time empty to skip that meal on weekends.</p>';
+  sched().forEach(function(r) {
+    var i = r[4];
+    h += '<div style="border-top:1px solid #ccc;padding:10px 0"><strong>' + r[2] + '</strong>' +
+      '<div style="display:flex;gap:10px;margin-top:6px"><label style="flex:1;font-size:13px">Workday<input type="time" value="' + to24(r[0]) + '" onchange="saveSched(' + i + ',\'wd\',this.value)" style="display:block;width:100%;' + box + '"></label>' +
+      '<label style="flex:1;font-size:13px">Weekend<input type="time" value="' + to24(r[1]) + '" onchange="saveSched(' + i + ',\'we\',this.value)" style="display:block;width:100%;' + box + '"></label></div>' +
+      (DIET.schedule[i][3] ? '<label style="display:block;font-size:13px;margin-top:6px">What to eat<textarea rows="3" maxlength="160" onchange="saveSched(' + i + ',\'food\',this.value)" style="display:block;width:100%;font-family:inherit;' + box + '">' + r[3] + '</textarea></label>' : '') + '</div>';
+  });
+  var btn = 'min-height:48px;border:1px solid #999;margin-top:8px';
+  return h + '<button class="nav-tab" style="width:100%;' + btn + ';background:var(--accent);color:#fff" onclick="editSched(false)">Done</button>' +
+    '<button class="nav-tab" style="width:100%;' + btn + '" onclick="resetSched()">Reset to original</button>' +
+    '<p style="font-size:13px;margin:8px 0">Portions are still worked out from the original snacks.</p>';
+}
+
 function dietTable(head, rows) {
   return '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr>' +
     head.map(function(c) { return '<th style="text-align:left;padding:6px;border-bottom:2px solid #999">' + c + '</th>'; }).join('') + '</tr>' +
@@ -189,11 +248,12 @@ function dietTable(head, rows) {
     }).join('') + '</table>';
 }
 
-function dietSections() {
+function dietSections(plain) {
   return [
     ["Your portions", '<div id="portion-out">' + portionSection() + '</div>'],
-    ["Daily schedule", dietTable(["Time","Meal","What to eat"], DIET.schedule.map(function(r) {
-      return [r[0] + '<br><small>wknd ' + r[1] + '</small>', r[2], r[3]]; })) + '<p>' + DIET.scheduleNote + '</p>'],
+    ["Daily schedule", dietEditing && !plain ? schedEditor() : dietTable(["Time","Meal","What to eat"], byTime(sched(), 0).map(function(r) {
+      return [r[0] + '<br><small>wknd ' + r[1] + '</small>', r[2], r[3]]; })) + '<p>' + DIET.scheduleNote + '</p>' +
+      (plain ? '' : '<button class="nav-tab" style="width:100%;min-height:48px;border:1px solid #999" onclick="editSched(true)">Edit times and meals</button>')],
     ["This week", dietTable(["Day","Lunch","Dinner"], DIET.week) + '<p>' + DIET.cookNote + '</p>'],
     ["Extra options", dietTable(["Meal","Options"], DIET.options)],
     ["Grocery list", dietTable(["Section","Buy"], DIET.grocery)],
@@ -211,7 +271,7 @@ function renderDietTab() {
   });
   h += '</div>' + tdeeCard();
   dietSections().forEach(function(s, i) {
-    h += '<details class="warmup-card"' + (i === 0 ? ' open' : '') + '><summary class="warmup-label" style="min-height:32px;cursor:pointer">' + s[0] + '</summary>' + s[1] + '</details>';
+    h += '<details class="warmup-card"' + (i === 0 || (dietEditing && s[0] === 'Daily schedule') ? ' open' : '') + '><summary class="warmup-label" style="min-height:32px;cursor:pointer">' + s[0] + '</summary>' + s[1] + '</details>';
   });
   [["meals","Print this week\u2019s meals"],["grocery","Print grocery list"],["all","Print full diet plan"]].forEach(function(b) {
     h += '<button class="nav-tab" style="width:100%;min-height:48px;margin-top:12px;border:1px solid #999" onclick="printDiet(\'' + b[0] + '\')">' + b[1] + '</button>';
@@ -230,7 +290,7 @@ function groceryChecklist() {
 function printDiet(which) {
   var m = loadMacros();
   var goals = MACROS.map(function(x) { return x[1] + ': ' + (String(m[x[0]] || '').replace(/[^0-9]/g, '') || '____'); }).join(' &nbsp; ');
-  var all = dietSections(), body, title;
+  var all = dietSections(true), body, title;
   function pick(names) { return all.filter(function(s) { return names.indexOf(s[0]) >= 0; }).map(function(s) { return '<h2>' + s[0] + '</h2>' + s[1]; }).join(''); }
   if (which === 'grocery') { title = 'Grocery list'; body = '<p>Week of ________</p>' + groceryChecklist(); }
   else if (which === 'meals') { title = 'This week\u2019s meals'; body = '<p>Week of ________ &nbsp; ' + goals + '</p>' + pick((portionPlan() ? ["Your portions"] : []).concat(["This week", "Daily schedule"])); }
