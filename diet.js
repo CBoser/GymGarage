@@ -1,0 +1,100 @@
+/* Diet tab for Boser Gym. Uses the app's currentTab, renderHome and #print-area.
+   Macro goals are typed in the app and saved only in this browser. */
+var DIET = {
+  schedule: [ // workday, weekend, meal, food
+    ["3:30 AM","7:00 AM","Wake","16 oz water"],
+    ["4:00 AM","7:30 AM","Before training","Smoothie: 1 scoop protein, banana, 5 g creatine, 1 tbsp honey, water"],
+    ["6:00 AM","9:30 AM","Recovery","Protein shake or Greek yogurt, \u00bd cup oats, berries"],
+    ["8:30 AM","11:00 AM","Breakfast","3 eggs or ground elk scramble, spinach, peppers, mushrooms, 2 slices whole-grain toast"],
+    ["11:00 AM","(skip)","Snack","1 oz mixed nuts and a piece of fruit"],
+    ["12:30 PM","1:30 PM","Lunch","6-8 oz protein, 1 cup rice or sweet potato, vegetables, olive oil or avocado"],
+    ["3:30 PM","4:00 PM","Snack","1 cup Greek yogurt with berries and chia"],
+    ["6:00 PM","6:00 PM","Dinner","6-8 oz protein, roasted vegetables, \u00bd cup quinoa or a potato, side salad"],
+    ["8:00 PM","8:00 PM","Before bed","\u00be cup cottage cheese with 1 tbsp natural peanut butter"],
+    ["8:30 PM","8:30 PM","Bed",""]
+  ],
+  scheduleNote: "Same meals on lift, PT and rest days. On rest days, skip the pre-training smoothie but still take the creatine.",
+  week: [ // day, lunch, dinner
+    ["Monday","Elk burger bowl, brown rice, broccoli","Salmon burgers, wild long grain rice, broccoli"],
+    ["Tuesday","Chicken, rice, carrots and broccoli","Elk tacos, avocado, salsa, side salad"],
+    ["Wednesday","Elk chili (batch from Sunday)","Chicken, roasted Brussels sprouts, quinoa"],
+    ["Thursday","Turkey salad wrap with hummus","Elk steak, baked potato, green salad"],
+    ["Friday","Elk chili","Salmon burgers, wild long grain rice, broccoli"],
+    ["Saturday","Chicken or fish tacos","Elk roast, potatoes, carrots"],
+    ["Sunday","Elk steak salad with sweet potato","Pork tenderloin or chicken, cauliflower, rice"]
+  ],
+  cookNote: "Cook ground elk to 160\u00b0F. Cook steaks and roasts to at least 145\u00b0F and rest them 3 minutes.",
+  options: [
+    ["Breakfast","Overnight oats with protein powder and berries; elk sausage, egg and potato skillet; egg muffins with spinach and peppers; Greek yogurt bowl with fruit and nuts; smoked salmon and eggs on toast"],
+    ["Lunch","Elk meatballs with rice and green beans; chicken burrito bowl with black beans and salsa; tuna salad wrap; elk and vegetable soup; turkey and avocado sandwich with fruit"],
+    ["Dinner","Elk stir-fry with broccoli and wild rice; elk meat sauce over whole-grain pasta; sheet-pan chicken and vegetables; elk stuffed peppers; baked cod with potatoes and green beans; shrimp tacos with slaw; elk shepherd\u2019s pie with sweet potato top"],
+    ["Snack","Hard-boiled eggs and fruit; hummus with carrots and cucumber; apple with peanut butter; elk jerky and nuts; protein shake with banana"]
+  ],
+  grocery: [
+    ["Meat and fish","Elk from the freezer (3-4 lbs), chicken 2 lbs, salmon burgers (4), turkey \u00bd lb, pork tenderloin 1 lb"],
+    ["Dairy and eggs","2 dozen eggs, Greek yogurt 2 \u00d7 32 oz, cottage cheese 3 \u00d7 16 oz"],
+    ["Produce","Spinach, salad greens, broccoli, Brussels sprouts, cauliflower, carrots, peppers, mushrooms, tomatoes, 3 avocados, onions"],
+    ["Fruit","7 bananas, 6 apples, berries (2 bags frozen), lemons"],
+    ["Carbs","Oats, brown rice, wild long grain rice, quinoa, sweet potatoes, potatoes, whole-grain bread, tortillas"],
+    ["Pantry","Natural peanut butter, mixed nuts, chia, honey, olive oil, salsa, hummus, canned beans and tomatoes for chili, spices"],
+    ["Powders","Protein powder, creatine monohydrate"]
+  ],
+  prep: [
+    "Sunday: make elk chili, cook rice and quinoa, roast vegetables, boil eggs. Freeze cooked food you won\u2019t eat within 3-4 days.",
+    "Water: 80-100 oz a day, more if you sweat hard.",
+    "Creatine 5 g daily and protein powder.",
+    "Starting portions: adjust after two weeks by energy, strength, hunger and fit."
+  ]
+};
+
+var MACROS = [["cal","Calories","kcal"],["protein","Protein","g"],["carbs","Carbs","g"],["fat","Fat","g"]];
+
+function loadMacros() {
+  try { return JSON.parse(localStorage.getItem('bgym_macros') || '{}') || {}; } catch(e) { return {}; }
+}
+function saveMacro(key, value) {
+  var m = loadMacros(); m[key] = value;
+  try { localStorage.setItem('bgym_macros', JSON.stringify(m)); } catch(e) {}
+}
+
+function dietTable(head, rows) {
+  return '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr>' +
+    head.map(function(c) { return '<th style="text-align:left;padding:6px;border-bottom:2px solid #999">' + c + '</th>'; }).join('') + '</tr>' +
+    rows.map(function(r) {
+      return '<tr>' + r.map(function(c) { return '<td style="vertical-align:top;padding:6px;border-bottom:1px solid #ccc">' + c + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</table>';
+}
+
+function dietSections() {
+  return [
+    ["Daily schedule", dietTable(["Time","Meal","What to eat"], DIET.schedule.map(function(r) {
+      return [r[0] + '<br><small>wknd ' + r[1] + '</small>', r[2], r[3]]; })) + '<p>' + DIET.scheduleNote + '</p>'],
+    ["This week", dietTable(["Day","Lunch","Dinner"], DIET.week) + '<p>' + DIET.cookNote + '</p>'],
+    ["Extra options", dietTable(["Meal","Options"], DIET.options)],
+    ["Grocery list", dietTable(["Section","Buy"], DIET.grocery)],
+    ["Prep and hydration", '<ul style="padding-left:18px">' + DIET.prep.map(function(p) { return '<li>' + p + '</li>'; }).join('') + '</ul>']
+  ];
+}
+
+function renderDietTab() {
+  var m = loadMacros();
+  var h = '<div class="warmup-card"><div class="warmup-label">Daily goals</div>';
+  MACROS.forEach(function(x) {
+    var v = String(m[x[0]] || '').replace(/[^0-9]/g, '');
+    h += '<label style="display:flex;justify-content:space-between;align-items:center;margin:8px 0">' + x[1] + ' (' + x[2] + ')' +
+      '<input type="number" inputmode="numeric" min="0" value="' + v + '" onchange="saveMacro(\'' + x[0] + '\', this.value)" style="width:110px;min-height:44px;font-size:16px;padding:6px"></label>';
+  });
+  h += '</div>';
+  dietSections().forEach(function(s, i) {
+    h += '<details class="warmup-card"' + (i === 0 ? ' open' : '') + '><summary class="warmup-label" style="min-height:32px;cursor:pointer">' + s[0] + '</summary>' + s[1] + '</details>';
+  });
+  return h + '<button class="nav-tab" style="width:100%;min-height:48px;margin-top:12px;border:1px solid #999" onclick="printDiet()">Print diet plan</button>';
+}
+
+function printDiet() {
+  var m = loadMacros();
+  var goals = MACROS.map(function(x) { return x[1] + ': ' + (String(m[x[0]] || '').replace(/[^0-9]/g, '') || '____'); }).join(' &nbsp; ');
+  document.getElementById('print-area').innerHTML = '<div style="font-size:10pt"><h1>Boser Gym diet plan</h1><p>' + goals + '</p>' +
+    dietSections().map(function(s) { return '<h2>' + s[0] + '</h2>' + s[1]; }).join('') + '</div>';
+  window.print();
+}
