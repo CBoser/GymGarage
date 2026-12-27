@@ -1096,73 +1096,74 @@ var MAIN_SETS  = [2,2,3,3, 3,3,3,2, 3,4,4,2];
 var OTHER_SETS = [2,2,2,2, 2,3,3,2, 2,2,2,2];
 
 function lifts(p) {
+  function row(t, r, rest, n, cue, alts) { return ex(t, n, 2, r, rest, cue, alts); }
   if (p === 0) return {
     A: [
-      ex("A1","Goblet Squat",2,"10",60,"Hold DB at chest, sit between heels",[["Box Squat (bodyweight)","10","Sit back to the bench, stand tall"]]),
-      ex("A2","Incline Push-Up",2,"8\u201312",60,"Hands on bench, body straight",[["DB Floor Press","10","Upper arms touch floor, pause, press"]]),
-      ex("B1","One-Arm DB Row",2,"10 ea",45,"Hand on bench, pull elbow to hip",[["Band Row","12","Squeeze shoulder blades"]]),
-      ex("B2","DB Romanian Deadlift",2,"10",45,"Soft knees, push hips back",[["Glute Bridge","12","Drive through heels"]]),
-      ex("C1","Dead Bug",2,"8 ea",45,"Low back pressed to floor")
+      row("A1","10",60,"Goblet Squat","Hold DB at chest, sit between heels",[["Box Squat (bodyweight)","10","Sit back to the bench, stand tall"]]),
+      row("A2","10",60,"Machine Chest Press","Shoulder blades back, smooth reps",[["Push-Up on Tower Handles","8\u201312","Body straight"],["DB Floor Press","10","Pause on the floor"]]),
+      row("B1","12",45,"Seated Cable Row","Tall chest, pull to belly",[["One-Arm DB Row","10 ea","Hand on bench, elbow to hip"]]),
+      row("B2","12",45,"Leg Curl","Line knee up with the pivot, slow return",[["DB Romanian Deadlift","10","Push hips back"]]),
+      row("C1","8 ea",45,"Dead Bug","Low back pressed to floor")
     ],
     B: [
-      ex("A1","DB Box Step-Up",2,"8 ea",60,"Whole foot on the step, drive up",[["Split Squat (supported)","8 ea","Hold the rack or wall"]]),
-      ex("A2","Half-Kneeling DB Press",2,"8 ea",60,"Squeeze glute, ribs down",[["Seated DB Press","10","Press slightly forward"]]),
-      ex("B1","Band Lat Pulldown",2,"12",45,"Lead with elbows",[["Band-Assisted Pull-Up","6","Full hang, control down"]]),
-      ex("B2","DB Curl",2,"12",45,"Elbows stay at your sides"),
-      ex("C1","Side Plank (knees)",2,"20s ea",45,"Straight line from knees to head")
+      row("A1","8 ea",60,"Stair Step-Up","Bottom stair, whole foot on, hold support",[["Split Squat (supported)","8 ea","Hold the rack"]]),
+      row("A2","8 ea",60,"Half-Kneeling DB Press","Squeeze glute, ribs down",[["Machine Shoulder Press","10","Light stack, no back arch"]]),
+      row("B1","12",45,"Lat Pulldown","Lead with elbows, bar to chest",[["Band-Assisted Pull-Up","6","Full hang, control down"]]),
+      row("B2","12",45,"EZ Bar Curl","Elbows stay at your sides",[["DB Curl","12","No swinging"]]),
+      row("C1","20s ea",45,"Side Plank (knees)","Straight line from knees to head")
     ],
     C: [
-      ex("A1","DB Deadlift (from blocks)",2,"10",60,"Brace, push the floor away",[["Kettlebell Deadlift","10","Hinge, flat back"],["Trap Bar Deadlift","8","Neutral grip, stand tall"]]),
-      ex("A2","DB Bench Press",2,"10",60,"Shoulder blades back, slow down",[["Push-Up","8\u201312","Body straight, full range"]]),
-      ex("B1","Chest-Supported DB Row",2,"12",45,"Chest on incline bench",[["Band Row","12","Squeeze shoulder blades"]]),
-      ex("B2","Band Pull-Apart",2,"15",45,"Arms straight, pinch shoulder blades"),
-      ex("C1","Suitcase Carry",2,"30s ea",45,"One DB, stand tall, no leaning")
+      row("A1","10",60,"DB Deadlift (from blocks)","Brace, push the floor away",[["Barbell Romanian Deadlift","8","Empty bar first, flat back"]]),
+      row("A2","10",60,"DB Bench Press","Shoulder blades back, slow down",[["Push-Up","8\u201312","Full range"]]),
+      row("B1","12",45,"Leg Extension","Light, pause at the top",[["Stair Step-Up","8 ea","Drive through the front foot"]]),
+      row("B2","15",45,"Rope Face Pull","Pull to forehead",[["Band Pull-Apart","15","Arms straight"]]),
+      row("C1","30s ea",45,"Suitcase Carry","One DB, stand tall, no leaning")
     ]
   };
   if (p === 1) return {
     A: [
-      ex("A1","DB Front Squat",2,"8",75,"DBs on shoulders, elbows up",[["Barbell Back Squat","8","Chest up, knees track toes"],["Goblet Squat","10","Sit between heels"]]),
-      ex("A2","DB Bench Press",2,"8",75,"Control the lowering",[["Barbell Bench Press","8","Use rack safeties or a spotter"]]),
-      ex("B1","DB Row",2,"10 ea",60,"No torso twist",[["Barbell Row","8","Hinge 45 degrees, pull to belly"]]),
-      ex("B2","Single-Leg RDL",2,"8 ea",60,"Hips square, reach long",[["B-Stance RDL","8 ea","Back toe for balance"]]),
-      ex("C1","Ab Wheel Rollout",2,"8",45,"Ribs down, stop before hips sag",[["Dead Bug","10 ea","Low back pressed to floor"]])
+      row("A1","8",75,"DB Front Squat","DBs on shoulders, elbows up",[["Goblet Squat","10","Sit between heels"],["Barbell Back Squat","8","Only with catches set to stop the bar"]]),
+      row("A2","8",75,"DB Bench Press","Control the lowering",[["Barbell Bench Press","8","Spotter or catches set"],["Machine Chest Press","10","Smooth reps"]]),
+      row("B1","10 ea",60,"DB Row","No torso twist",[["Barbell Row","8","Hinge 45 degrees"]]),
+      row("B2","8 ea",60,"Single-Leg RDL","Hips square, reach long",[["Leg Curl","10","Slow return"]]),
+      row("C1","8",45,"Ab Wheel Rollout","Ribs down, stop before hips sag",[["Dead Bug","10 ea","Low back pressed to floor"]])
     ],
     B: [
-      ex("A1","DB Reverse Lunge",2,"8 ea",75,"Step back, front heel down",[["Box Step-Up","8 ea","Drive through the front foot"]]),
-      ex("A2","Standing DB Overhead Press",2,"8",75,"Squeeze glutes, no back arch",[["Barbell Overhead Press","6","Bar path straight up"]]),
-      ex("B1","Pull-Up (assisted if needed)",2,"5\u20138",60,"Full hang, chin over bar",[["Band Lat Pulldown","12","Lead with elbows"]]),
-      ex("B2","DB Hammer Curl",2,"10",60,"Neutral grip"),
-      ex("C1","Side Plank",2,"25s ea",45,"Hips high")
+      row("A1","8 ea",75,"DB Reverse Lunge","Step back, front heel down",[["Leg Extension","10","Pause at the top"]]),
+      row("A2","8",75,"Standing DB Overhead Press","Squeeze glutes, no back arch",[["Machine Shoulder Press","8","Smooth reps"]]),
+      row("B1","5\u20138",60,"Pull-Up (band assist)","Power tower, full hang",[["Lat Pulldown","10","Lead with elbows"]]),
+      row("B2","10",60,"Rope Hammer Curl","Low pulley, neutral grip",[["DB Hammer Curl","10","No swinging"]]),
+      row("C1","25s ea",45,"Side Plank","Hips high")
     ],
     C: [
-      ex("A1","DB Romanian Deadlift",2,"8",75,"Feel the hamstrings, flat back",[["Barbell Romanian Deadlift","8","Bar stays close"]]),
-      ex("A2","Incline DB Press",2,"10",75,"Elbows at 45 degrees",[["Push-Up","10\u201315","Full range"]]),
-      ex("B1","Chest-Supported DB Row",2,"10",60,"Pause at the top"),
-      ex("B2","DB Lateral Raise",2,"12",60,"Stop at shoulder height",[["Band Face Pull","15","Pull to forehead"]]),
-      ex("C1","Farmer Carry",2,"40s",45,"Heavy, tall posture")
+      row("A1","8",75,"Barbell Romanian Deadlift","Bar stays close, flat back",[["DB Romanian Deadlift","8","Feel the hamstrings"]]),
+      row("A2","10",75,"Incline DB Press","Elbows at 45 degrees",[["Push-Up","10\u201315","Full range"]]),
+      row("B1","10",60,"Close-Grip Cable Row","Pause and squeeze",[["Chest-Supported DB Row","10","Incline bench"]]),
+      row("B2","12",60,"DB Lateral Raise","Stop at shoulder height",[["Rope Face Pull","15","Pull to forehead"]]),
+      row("C1","40s",45,"Farmer Carry","Heavy, tall posture")
     ]
   };
   return {
     A: [
-      ex("A1","Barbell Back Squat",2,"6",90,"Brace hard, use rack safeties",[["DB Front Squat","8","Elbows up, stay tall"],["Goblet Squat (3s pause)","8","Pause at the bottom"]]),
-      ex("A2","DB Floor Press",2,"6",90,"Pause on the floor",[["Barbell Bench Press","5","Use rack safeties or a spotter"]]),
-      ex("B1","Barbell Row",2,"8",60,"Hinge 45 degrees",[["DB Row","8 ea","Pull elbow to hip"]]),
-      ex("B2","DB Hip Thrust",2,"10",60,"Upper back on bench, lock out"),
-      ex("C1","Hanging Knee Raise",2,"10",45,"Curl pelvis up, no swinging",[["Ab Wheel Rollout","8","Ribs down"]])
+      row("A1","6",90,"DB Front Squat","Elbows up, stay tall",[["Barbell Back Squat","6","Only with catches set to stop the bar"]]),
+      row("A2","8",90,"Machine Chest Press","Heavier stack, full control",[["Barbell Bench Press","5","Spotter or catches set"],["DB Floor Press","6","Pause on the floor"]]),
+      row("B1","8",60,"Barbell Row","Hinge 45 degrees",[["DB Row","8 ea","Pull elbow to hip"]]),
+      row("B2","10",60,"DB Hip Thrust","Upper back on bench, lock out",[["Leg Curl","8","Slow return"]]),
+      row("C1","10",45,"Tower Knee Raise","Curl pelvis up, no swinging",[["Ab Wheel Rollout","8","Ribs down"]])
     ],
     B: [
-      ex("A1","Bulgarian Split Squat",2,"6 ea",90,"Rear foot on bench, drop straight down",[["DB Reverse Lunge","8 ea","Front heel down"]]),
-      ex("A2","Arnold Press",2,"8",90,"Rotate as you press"),
-      ex("B1","Pull-Up or Chin-Up",2,"5\u20136",60,"Slow lowering",[["Band Lat Pulldown","10","Pause at bottom"]]),
-      ex("B2","Incline DB Curl",2,"10",60,"Full stretch at bottom"),
-      ex("C1","Pallof Press",2,"10 ea",45,"Resist the twist")
+      row("A1","6 ea",90,"Bulgarian Split Squat","Rear foot on bench, drop straight down",[["DB Reverse Lunge","8 ea","Front heel down"]]),
+      row("A2","8",90,"Arnold Press","Rotate as you press",[["Machine Shoulder Press","8","No back arch"]]),
+      row("B1","5\u20136",60,"Pull-Up or Chin-Up","Slow lowering",[["Lat Pulldown","8","Pause at bottom"]]),
+      row("B2","10",60,"Incline DB Curl","Full stretch at bottom",[["EZ Bar Curl","8","Elbows still"]]),
+      row("C1","10 ea",45,"Cable Pallof Press","Resist the twist",[["Band Pallof Press","12 ea","Resist the twist"]])
     ],
     C: [
-      ex("A1","Barbell Deadlift",2,"5",120,"Reset each rep, flat back",[["Trap Bar Deadlift","5","Neutral grip"],["DB Romanian Deadlift","8","Flat back"]]),
-      ex("A2","Incline DB Press",2,"8",90,"Control the lowering"),
-      ex("B1","DB Renegade Row",2,"6 ea",60,"Wide feet, hips still",[["Chest-Supported DB Row","10","Pause at the top"]]),
-      ex("B2","DB Skull Crusher",2,"10",60,"Elbows stay pointed up",[["Band Pushdown","15","Lock out"]]),
-      ex("C1","Front Rack Carry",2,"30s",45,"Ribs down, breathe")
+      row("A1","5",120,"Barbell Deadlift","Reset each rep, flat back",[["DB Romanian Deadlift","8","Flat back"]]),
+      row("A2","8",90,"Incline DB Press","Control the lowering",[["Machine Chest Press","8","Smooth reps"]]),
+      row("B1","8",60,"Seated Cable Row","Pause at the belly",[["Chest-Supported DB Row","10","Incline bench"]]),
+      row("B2","12",60,"Rope Pushdown","Elbows pinned",[["Tower Dip (band assist)","6","Shoulders down, stop if they pinch"]]),
+      row("C1","30s",45,"Front Rack Carry","Ribs down, breathe")
     ]
   };
 }
@@ -1174,7 +1175,7 @@ var LIFT_META = [
 ];
 
 var LIFT_WARMUP = [
-  "3 min easy row, walk or bike",
+  "4 min easy on the rower",
   "World\u2019s greatest stretch, 3 per side",
   "Band pull-aparts and arm circles, 15 each",
   "Bodyweight squats and glute bridges, 10 each",
@@ -1188,7 +1189,7 @@ var LIFT_STRETCH = [
   "Doorway chest stretch and child\u2019s pose, 1 min each",
   "Knee hug, 30s per side"
 ];
-var PT_WARMUP = ["3 min easy walk or bike", "Leg swings, 10 each way per leg"];
+var PT_WARMUP = ["3 min easy on the rower", "Leg swings, 10 each way per leg"];
 var PT_COOLDOWN = ["Standing calf stretch, 45s per side", "Kneeling hip flexor stretch, 45s per side", "Knee hug, 30s per side"];
 
 var PT = {
