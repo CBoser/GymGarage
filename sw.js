@@ -1,4 +1,4 @@
-var CACHE_NAME = 'boser-gym-v12';
+var CACHE_NAME = 'boser-gym-v15';
 var urlsToCache = [
   './index.html',
   './diet.js',
@@ -11,15 +11,17 @@ var urlsToCache = [
 self.addEventListener('install', function(event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function(cache) {
-      return cache.addAll(urlsToCache);
+      /* bypass the browser's own cache so a new version never installs old files */
+      return cache.addAll(urlsToCache.map(function(u) { return new Request(u, { cache: 'reload' }); }));
     })
   );
   self.skipWaiting();
 });
 
 self.addEventListener('fetch', function(event) {
-  // Network-first for HTML (so updates are picked up), cache-first for assets
-  if (event.request.url.endsWith('.html') || event.request.url.endsWith('/')) {
+  // Network-first for the page and its script (so updates are picked up), cache-first for icons
+  var path = event.request.url.split('?')[0];
+  if (path.endsWith('.html') || path.endsWith('/') || path.endsWith('.js')) {
     event.respondWith(
       fetch(event.request).then(function(response) {
         var clone = response.clone();
@@ -28,7 +30,7 @@ self.addEventListener('fetch', function(event) {
         });
         return response;
       }).catch(function() {
-        return caches.match(event.request);
+        return caches.match(event.request, { ignoreSearch: true });
       })
     );
   } else {

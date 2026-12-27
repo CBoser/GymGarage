@@ -213,13 +213,28 @@ function renderDietTab() {
   dietSections().forEach(function(s, i) {
     h += '<details class="warmup-card"' + (i === 0 ? ' open' : '') + '><summary class="warmup-label" style="min-height:32px;cursor:pointer">' + s[0] + '</summary>' + s[1] + '</details>';
   });
-  return h + '<button class="nav-tab" style="width:100%;min-height:48px;margin-top:12px;border:1px solid #999" onclick="printDiet()">Print diet plan</button>';
+  [["meals","Print this week\u2019s meals"],["grocery","Print grocery list"],["all","Print full diet plan"]].forEach(function(b) {
+    h += '<button class="nav-tab" style="width:100%;min-height:48px;margin-top:12px;border:1px solid #999" onclick="printDiet(\'' + b[0] + '\')">' + b[1] + '</button>';
+  });
+  return h;
 }
 
-function printDiet() {
+/* Grocery list as a tick-off sheet: one box per item, grouped by store section */
+function groceryChecklist() {
+  return DIET.grocery.map(function(g) {
+    return '<h2>' + g[0] + '</h2><ul style="list-style:none;padding:0;columns:2;font-size:10.5pt;line-height:1.6;margin:0">' +
+      g[1].split(', ').map(function(item) { return '<li style="break-inside:avoid">\u2610 ' + item.charAt(0).toUpperCase() + item.slice(1) + '</li>'; }).join('') + '</ul>';
+  }).join('') + '<h2>Also need</h2><div style="box-sizing:border-box;width:99%;border:1px solid #000;height:1.1in"></div>';
+}
+
+function printDiet(which) {
   var m = loadMacros();
   var goals = MACROS.map(function(x) { return x[1] + ': ' + (String(m[x[0]] || '').replace(/[^0-9]/g, '') || '____'); }).join(' &nbsp; ');
-  document.getElementById('print-area').innerHTML = '<div style="font-size:10pt"><h1>Boser Gym diet plan</h1><p>' + goals + '</p>' +
-    dietSections().map(function(s) { return '<h2>' + s[0] + '</h2>' + s[1]; }).join('') + '</div>';
+  var all = dietSections(), body, title;
+  function pick(names) { return all.filter(function(s) { return names.indexOf(s[0]) >= 0; }).map(function(s) { return '<h2>' + s[0] + '</h2>' + s[1]; }).join(''); }
+  if (which === 'grocery') { title = 'Grocery list'; body = '<p>Week of ________</p>' + groceryChecklist(); }
+  else if (which === 'meals') { title = 'This week\u2019s meals'; body = '<p>Week of ________ &nbsp; ' + goals + '</p>' + pick((portionPlan() ? ["Your portions"] : []).concat(["This week", "Daily schedule"])); }
+  else { title = 'Boser Gym diet plan'; body = '<p>' + goals + '</p>' + all.map(function(s) { return '<h2>' + s[0] + '</h2>' + s[1]; }).join(''); }
+  document.getElementById('print-area').innerHTML = '<div style="font-size:10pt"><h1>' + title + '</h1>' + body + '</div>';
   window.print();
 }
