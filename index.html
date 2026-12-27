@@ -1175,22 +1175,24 @@ var LIFT_META = [
 ];
 
 var LIFT_WARMUP = [
-  "4 min easy on the rower",
+  "3 min easy on the rower",
+  "Foam roll quads, glutes and upper back, 2 min",
   "World\u2019s greatest stretch, 3 per side",
   "Band pull-aparts and arm circles, 15 each",
   "Bodyweight squats and glute bridges, 10 each",
   "1\u20132 light warm-up sets of your first pair"
 ];
 var LIFT_STRETCH = [
-  "2 min easy walk, slow breathing",
+  "Roll calves and hamstrings (roller or stick), 2 min",
   "Kneeling hip flexor stretch, 1 min per side",
   "Hamstring stretch, 45s per side",
   "Standing calf stretch, 45s per side",
+  "Upper back over the yoga wheel, gently, 1 min",
   "Doorway chest stretch and child\u2019s pose, 1 min each",
   "Knee hug, 30s per side"
 ];
 var PT_WARMUP = ["3 min easy on the rower", "Leg swings, 10 each way per leg"];
-var PT_COOLDOWN = ["Standing calf stretch, 45s per side", "Kneeling hip flexor stretch, 45s per side", "Knee hug, 30s per side"];
+var PT_COOLDOWN = ["Roll calves, shins and bottoms of feet, 2 min", "Standing calf stretch, 45s per side", "Kneeling hip flexor stretch, 45s per side", "Knee hug, 30s per side"];
 
 var PT = {
   P1: { name: "PT 1", sub: "Ankles + Calves", dow: "Mon", exs: [
@@ -1828,7 +1830,7 @@ function startWorkout(key) {
   h += '</div>';
 
   // Cooldown
-  h += '<div style="margin-top:18px">' + blockCard(w.pt ? 'Cooldown' : 'Stretch', 'cd-timer', w.pt ? 3 : 10, w.stretch) + '</div></div>';
+  h += '<div style="margin-top:18px">' + blockCard(w.pt ? 'Cooldown' : 'Stretch', 'cd-timer', w.pt ? 5 : 10, w.stretch) + '</div></div>';
 
   // Notes
   h += '<div class="notes-section">';
