@@ -1713,11 +1713,11 @@ function renderHome() {
   // Nav tabs
   h += '<div class="nav-tabs">';
   h += '<button class="nav-tab ' + (currentTab === 'workout' ? 'active' : '') + '" onclick="switchTab(\'workout\')">Workouts</button>';
+  h += '<button class="nav-tab ' + (currentTab === 'diet' ? 'active' : '') + '" onclick="switchTab(\'diet\')">Diet</button>';
   h += '<button class="nav-tab ' + (currentTab === 'calendar' ? 'active' : '') + '" onclick="switchTab(\'calendar\')">Calendar</button>';
   h += '<button class="nav-tab ' + (currentTab === 'history' ? 'active' : '') + '" onclick="switchTab(\'history\')">History</button>';
   h += '<button class="nav-tab ' + (currentTab === 'program' ? 'active' : '') + '" onclick="switchTab(\'program\')">Program</button>';
   h += '<button class="nav-tab ' + (currentTab === 'sync' ? 'active' : '') + '" onclick="switchTab(\'sync\')">Sync</button>';
-  h += '<button class="nav-tab ' + (currentTab === 'diet' ? 'active' : '') + '" onclick="switchTab(\'diet\')">Diet</button>';
   h += '</div>';
 
   buildProgram(viewWeek);
@@ -1811,6 +1811,7 @@ function renderCalendarTab() {
     h += '<button class="cal-day' + (tripOn(id) ? ' trip' : '') + (id === calDay ? ' sel' : '') + (done[id] ? ' done' : '') + '" onclick="pickDay(\'' + id + '\')"><span>' + d + '</span><small>' + label + (done[id] ? ' \u2713' : '') + '</small></button>';
   }
   h += '</div></div>' + dayDetail(calDay);
+  if (typeof dayMeals === 'function') { var dp = planOn(fromIso(calDay)); h += dayMeals(calDay, !!tripOn(calDay), !dp || !dp.key); }
   h += '<div class="card cal"><div class="card-title">Out of town</div>';
   loadTrips().forEach(function(t, i) {
     h += '<div class="trip-row"><span><strong>' + esc(t.name) + '</strong><br>' + shortDate(t.from) + ' \u2013 ' + shortDate(t.to) + '</span><button onclick="removeTrip(' + i + ')">Remove</button></div>';

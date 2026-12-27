@@ -158,6 +158,29 @@ function portionSection() {
   return h + '<p style="font-size:13px">Estimates from typical food values. Weigh meat cooked. Lean meats like elk have less fat, so the oil makes up the difference.</p>';
 }
 
+/* Meals for one calendar day: the schedule with that day's lunch and dinner, weekend times, and your portions */
+function dayMeals(id, trip, rest) {
+  var p = id.split('-'), date = new Date(+p[0], p[1] - 1, +p[2]), dow = date.getDay(), weekend = dow === 0 || dow === 6;
+  var menu = DIET.week[(dow + 6) % 7], plan = portionPlan(), skipped = [];
+  var rows = [];
+  DIET.schedule.forEach(function(r, i) {
+    var time = weekend ? r[1] : r[0], food = r[3];
+    if (!food || time === '(skip)') return;
+    if (plan && SNACKS.some(function(s) { return s[0] === i; }) && plan.keep.indexOf(i) < 0) { skipped.push(r[2] + ' (' + time + ')'); return; }
+    if (r[2] === 'Lunch') food = trip ? 'Eating out: a protein, vegetables and one starch' : menu[1];
+    if (r[2] === 'Dinner') food = trip ? 'Eating out: a protein, vegetables and one starch' : menu[2];
+    if (r[2] === 'Before training' && rest) food = '5 g creatine in water. No smoothie on a rest day.';
+    rows.push([time, '<strong>' + r[2] + '</strong><br>' + food]);
+  });
+  var h = '<div class="card" style="margin-bottom:16px"><div class="card-title">Meals \u2022 ' + menu[0] + (trip ? ' \u2022 out of town' : '') + '</div>';
+  if (plan) h += '<p style="font-size:14px;margin-bottom:8px">Breakfast, lunch and dinner: <strong>' + plan.oz + ' oz</strong> meat, fish or eggs' + (plan.cupsNum < 0.2 ? ', no starch' : ', <strong>' + plan.cups + ' cup</strong> rice or potato') + ', vegetables' + (plan.tsp ? ', ' + plan.tsp + ' tsp oil' : '') + '.</p>';
+  else h += '<p style="font-size:14px;margin-bottom:8px">Set your daily goals in the Diet tab to see portions here.</p>';
+  h += dietTable(["Time","Meal"], rows);
+  if (skipped.length) h += '<p style="font-size:13px;margin-top:8px">Skipped to fit your calories: ' + skipped.join(', ') + '.</p>';
+  if (trip) h += '<p style="font-size:13px;margin-top:8px">Pack protein powder and creatine. Snacks depend on what you can find.</p>';
+  return h + '</div>';
+}
+
 function dietTable(head, rows) {
   return '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr>' +
     head.map(function(c) { return '<th style="text-align:left;padding:6px;border-bottom:2px solid #999">' + c + '</th>'; }).join('') + '</tr>' +
