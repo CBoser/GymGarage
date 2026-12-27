@@ -218,7 +218,7 @@ function saveSched(i, field, value) {
   else if (field === 'we') o[i].we = /^\d{2}:\d{2}$/.test(value) ? value : '';
   try { localStorage.setItem('bgym_schedule', JSON.stringify(o)); } catch(e) {}
 }
-function editSched(on) { dietEditing = on; renderHome(); }
+function editSched(on) { dietEditing = on; if (!on) window.mealTimesOpen = false; renderHome(); }
 function resetSched() {
   if (!confirm('Put every meal time and food back to the original schedule?')) return;
   try { localStorage.removeItem('bgym_schedule'); } catch(e) {}
