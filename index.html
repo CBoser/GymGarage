@@ -1263,19 +1263,42 @@ function loadWeek() {
 var currentWeek = loadWeek();
 
 /* Old A/B/C entries stay defined so saved history still opens */
+var EXTRA = [
+  { A: ["DB Lateral Raise","12","Stop at shoulder height"], B: ["DB Hip Thrust","12","Upper back on the bench, squeeze at the top"], C: ["Rope Pushdown","12","Elbows stay at your sides"] },
+  { A: ["Rope Pushdown","12","Elbows stay at your sides"], B: ["Leg Curl","12","Slow return"], C: ["Cable Pallof Press","10 ea","Resist the twist"] },
+  { A: ["Leg Curl","10","Slow return"], B: ["DB Lateral Raise","12","Stop at shoulder height"], C: ["Dead Bug","10 ea","Low back pressed to floor"] }
+];
+function workSecs(r) { if (/s/.test(r)) return /ea/.test(r) ? 60 : 40; return /ea/.test(r) ? 75 : 45; }
+/* Fills each lift to about 37 minutes: estimate the lifting, then row for the rest (up to 10 min) */
+function fillSession(list) {
+  var secs = list.reduce(function(t, e) { return t + e.s * (workSecs(e.r) + e.rest) + 60; }, 0);
+  var mins = Math.min(10, Math.round(37 - secs / 60));
+  if (mins < 3) return;
+  list.push(ex("D1", "Rower Finisher", 1, mins + ":00", 0, "Steady pace, you can still talk in short sentences"));
+}
 function buildProgram(week) {
   currentWeek = week;
-  var p = phaseOf(week), days = lifts(p);
+  var p = phaseOf(week);
+  function dayLists(i) {
+    var d = lifts(i);
+    LIFT_META.forEach(function(m) {
+      var x = EXTRA[i][m.k];
+      d[m.k].push(ex("C2", x[0], 2, x[1], 45, x[2]));
+      d[m.k].forEach(function(e) {
+        var n = e.tag.charAt(0) === "A" ? MAIN_SETS[week-1] : OTHER_SETS[week-1];
+        e.s = n;
+        (e.alts || []).forEach(function(a) { a.s = n; });
+      });
+      fillSession(d[m.k]);
+    });
+    return d;
+  }
+  var days = dayLists(p);
   LIFT_META.forEach(function(m) {
     var list = days[m.k];
-    list.forEach(function(e) {
-      var n = e.tag.charAt(0) === "A" ? MAIN_SETS[week-1] : OTHER_SETS[week-1];
-      e.s = n;
-      e.alts.forEach(function(a) { a.s = n; });
-    });
     /* key includes the phase so history shows what was really done */
     for (var i = 0; i < 3; i++) {
-      WORKOUTS["G" + (i+1) + m.k] = { name: m.name, sub: m.sub, dow: m.dow, focus: PHASES[i].name, exs: i === p ? list : lifts(i)[m.k], warmup: LIFT_WARMUP, stretch: LIFT_STRETCH, mins: 10 };
+      WORKOUTS["G" + (i+1) + m.k] = { name: m.name, sub: m.sub, dow: m.dow, focus: PHASES[i].name, exs: i === p ? list : dayLists(i)[m.k], warmup: LIFT_WARMUP, stretch: LIFT_STRETCH, mins: 10 };
     }
   });
   Object.keys(PT).forEach(function(k) {
@@ -1865,7 +1888,7 @@ function startWorkout(key) {
     h += '</div>';
     h += '<button class="rest-btn" id="rest-' + ei + '" onclick="toggleTimer(' + ei + ',' + ex.rest + ')">Rest ' + fmt(ex.rest) + '</button>';
     h += '</div>';
-    h += '<div class="ex-info">' + (w.pt ? ex.r + ' \u2022 one round' : ex.s + ' sets \u00D7 ' + ex.r + ' reps') + '</div>';
+    h += '<div class="ex-info">' + (w.pt ? ex.r + ' \u2022 one round' : ex.r.indexOf(':') > 0 ? ex.r + ' steady' : ex.s + ' sets \u00D7 ' + ex.r + ' reps') + '</div>';
 
     // Swap picker (hidden by default)
     if (hasAlts) {
