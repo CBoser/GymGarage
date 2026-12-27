@@ -57,6 +57,130 @@ function saveMacro(key, value) {
   try { localStorage.setItem('bgym_macros', JSON.stringify(m)); } catch(e) {}
 }
 
+/* ---- Calorie and portion calculator. Everything typed here stays in this browser (bgym_body). ---- */
+var ACTIVITY = [["1.375","Desk job, plus this plan\u2019s workouts"],["1.55","On your feet part of the day, plus workouts"],["1.725","Physical job, plus workouts"],["1.2","Desk job, not training right now"]];
+var GOALS = [["-500","Lose about 1 lb a week"],["-250","Lose about \u00bd lb a week"],["0","Hold my weight"],["250","Gain slowly"]];
+/* Rough food values for the fixed snacks in the schedule: [schedule row, kcal, protein, carbs, fat]. Dropped last-first when calories are tight. */
+var SNACKS = [[1,280,25,45,2],[2,300,30,35,5],[6,220,22,20,6],[8,250,22,9,13],[4,260,6,25,15]];
+
+function loadBody() {
+  try { return JSON.parse(localStorage.getItem('bgym_body') || '{}') || {}; } catch(e) { return {}; }
+}
+function saveBody(key, value) {
+  var b = loadBody(); b[key] = value;
+  try { localStorage.setItem('bgym_body', JSON.stringify(b)); } catch(e) {}
+  var out = document.getElementById('tdee-out');
+  if (out) out.innerHTML = tdeeOutput();
+}
+function tdeeCalc() {
+  var b = loadBody(), age = +b.age, ft = +b.ft, inch = +b.inch || 0, lb = +b.lb;
+  if (!(age >= 18 && age <= 90) || !(ft >= 4 && ft <= 7) || !(inch >= 0 && inch < 12) || !(lb >= 90 && lb <= 500)) return null;
+  var kg = lb / 2.2046, cm = (ft * 12 + inch) * 2.54, male = b.sex !== 'f';
+  var bmr = 10 * kg + 6.25 * cm - 5 * age + (male ? 5 : -161);
+  var tdee = bmr * (+b.act || 1.375), floor = male ? 1500 : 1200;
+  var raw = tdee + (b.goal === undefined ? -500 : +b.goal || 0), cal = Math.round(Math.max(floor, raw) / 50) * 50;
+  var protein = Math.round(Math.min(220, lb * 0.9) / 5) * 5;
+  var fat = Math.round(cal * 0.27 / 9 / 5) * 5;
+  var carbs = Math.max(0, Math.round((cal - protein * 4 - fat * 9) / 4 / 5) * 5);
+  return { bmr: Math.round(bmr), tdee: Math.round(tdee / 10) * 10, cal: cal, protein: protein, carbs: carbs, fat: fat, floored: raw < floor };
+}
+function tdeeOutput() {
+  var r = tdeeCalc();
+  if (!r) return '<p style="margin:8px 0">Fill in age, height and weight to see your numbers. Adults only.</p>';
+  return '<p style="margin:8px 0">You burn about <strong>' + r.tdee + '</strong> kcal a day (TDEE). At rest: ' + r.bmr + '.</p>' +
+    '<p style="margin:8px 0"><strong>Target: ' + r.cal + ' kcal</strong> \u2022 Protein ' + r.protein + ' g \u2022 Carbs ' + r.carbs + ' g \u2022 Fat ' + r.fat + ' g</p>' +
+    (r.floored ? '<p style="margin:8px 0">Held at a safe minimum instead of the full cut.</p>' : '') +
+    '<button class="nav-tab" style="width:100%;min-height:48px;border:1px solid #999" onclick="useTdee()">Use these as my daily goals</button>' +
+    '<p style="margin:8px 0;font-size:13px">These are starting estimates. Recheck after two weeks: if your weight is not moving the way you want, change calories by 100\u2013200. Follow any limits from your doctor first.</p>';
+}
+function useTdee() {
+  var r = tdeeCalc(); if (!r) return;
+  try { localStorage.setItem('bgym_macros', JSON.stringify({ cal: r.cal, protein: r.protein, carbs: r.carbs, fat: r.fat })); } catch(e) {}
+  renderHome();
+}
+function tdeeCard() {
+  var b = loadBody();
+  function num(key, label, min, max) {
+    var v = String(b[key] === undefined ? '' : b[key]).replace(/[^0-9.]/g, '');
+    return '<label style="display:flex;justify-content:space-between;align-items:center;margin:8px 0">' + label +
+      '<input type="number" inputmode="decimal" min="' + min + '" max="' + max + '" value="' + v + '" onchange="saveBody(\'' + key + '\', this.value)" style="width:110px;min-height:44px;font-size:16px;padding:6px"></label>';
+  }
+  function pick(key, label, opts, dflt) {
+    var cur = String(b[key] === undefined ? dflt : b[key]);
+    return '<label style="display:block;margin:8px 0">' + label + '<select onchange="saveBody(\'' + key + '\', this.value)" style="display:block;width:100%;min-height:44px;font-size:16px;margin-top:4px">' +
+      opts.map(function(o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
+  }
+  return '<details class="warmup-card"' + (loadMacros().cal ? '' : ' open') + '><summary class="warmup-label" style="min-height:32px;cursor:pointer">Work out my goals (TDEE)</summary>' +
+    pick('sex', 'Sex', [["m","Male"],["f","Female"]], 'm') + num('age', 'Age', 18, 90) + num('ft', 'Height (feet)', 4, 7) + num('inch', 'Height (inches)', 0, 11) + num('lb', 'Weight (lb)', 90, 500) +
+    pick('act', 'Activity', ACTIVITY, '1.375') + pick('goal', 'Goal', GOALS, '-500') +
+    '<div id="tdee-out">' + tdeeOutput() + '</div><p style="margin:8px 0;font-size:13px">Saved only on this phone.</p></details>';
+}
+function frac(x, step) {
+  var n = Math.round(x / step) * step, whole = Math.floor(n + 1e-9), part = Math.round((n - whole) * 4);
+  var f = ['', '\u00bc', '\u00bd', '\u00be'][part] || '';
+  return (whole || !f ? whole : '') + f;
+}
+/* Turns the daily goals into portions for the three main meals, after the schedule's snacks */
+function portionPlan() {
+  var m = loadMacros(), cal = +m.cal, P = +m.protein, C = +m.carbs, F = +m.fat;
+  if (!(cal > 0 && P > 0 && C >= 0 && F > 0)) return null;
+  var keep = SNACKS.slice(), left;
+  function remaining() {
+    var r = { cal: cal, p: P, c: C, f: F };
+    keep.forEach(function(s) { r.cal -= s[1]; r.p -= s[2]; r.c -= s[3]; r.f -= s[4]; });
+    return r;
+  }
+  left = remaining();
+  while (keep.length && left.cal < 1050) { keep.pop(); left = remaining(); }
+  var p = Math.max(0, left.p / 3), c = Math.max(0, left.c / 3), f = Math.max(0, left.f / 3);
+  var oz = Math.max(3, Math.round((p - 4) / 7.5 * 2) / 2);
+  var cups = Math.max(0, (c - 10) / 45);
+  var tsp = Math.max(0, Math.round((f - oz * 1.2) / 4.5));
+  return { keep: keep.map(function(s) { return s[0]; }), dropped: SNACKS.filter(function(s) { return keep.indexOf(s) < 0; }).map(function(s) { return DIET.schedule[s[0]][2] + ' (' + DIET.schedule[s[0]][0] + ')'; }),
+    oz: oz, cups: frac(cups, 0.25), cupsNum: cups, tsp: tsp, p: Math.round(p), c: Math.round(c), f: Math.round(f), kcal: Math.round(left.cal / 3 / 10) * 10 };
+}
+function refreshPortions() {
+  var out = document.getElementById('portion-out');
+  if (out) out.innerHTML = portionSection();
+}
+function portionSection() {
+  var r = portionPlan();
+  if (!r) return '<p>Set all four daily goals above and your portions show here.</p>';
+  var carb = r.cupsNum < 0.2 ? 'Skip the rice or potato; fill up on vegetables' : r.cups + ' cup cooked rice or quinoa, or the same amount of potato';
+  var h = '<p>For breakfast, lunch and dinner, each about <strong>' + r.kcal + ' kcal</strong> (' + r.p + ' g protein, ' + r.c + ' g carbs, ' + r.f + ' g fat):</p>' +
+    dietTable(["Food","Each meal"], [
+      ["Meat, fish or eggs", r.oz + ' oz cooked (1 egg counts as 1 oz)'],
+      ["Rice, potato, oats, bread", carb],
+      ["Vegetables", "1\u20132 cups, more if you are hungry"],
+      ["Oil, avocado, nuts", r.tsp ? r.tsp + ' tsp oil, or ' + frac(r.tsp / 4, 0.25) + ' avocado' : 'None added; the meat covers it']
+    ]);
+  h += '<p>Snacks and shakes stay as written in the daily schedule' + (r.dropped.length ? ', except: skip ' + r.dropped.join(', ') + ' to fit your calories' : '') + '.</p>';
+  return h + '<p style="font-size:13px">Estimates from typical food values. Weigh meat cooked. Lean meats like elk have less fat, so the oil makes up the difference.</p>';
+}
+
+/* Meals for one calendar day: the schedule with that day's lunch and dinner, weekend times, and your portions */
+function dayMeals(id, trip, rest) {
+  var p = id.split('-'), date = new Date(+p[0], p[1] - 1, +p[2]), dow = date.getDay(), weekend = dow === 0 || dow === 6;
+  var menu = DIET.week[(dow + 6) % 7], plan = portionPlan(), skipped = [];
+  var rows = [];
+  DIET.schedule.forEach(function(r, i) {
+    var time = weekend ? r[1] : r[0], food = r[3];
+    if (!food || time === '(skip)') return;
+    if (plan && SNACKS.some(function(s) { return s[0] === i; }) && plan.keep.indexOf(i) < 0) { skipped.push(r[2] + ' (' + time + ')'); return; }
+    if (r[2] === 'Lunch') food = trip ? 'Eating out: a protein, vegetables and one starch' : menu[1];
+    if (r[2] === 'Dinner') food = trip ? 'Eating out: a protein, vegetables and one starch' : menu[2];
+    if (r[2] === 'Before training' && rest) food = '5 g creatine in water. No smoothie on a rest day.';
+    rows.push([time, '<strong>' + r[2] + '</strong><br>' + food]);
+  });
+  var h = '<div class="card" style="margin-bottom:16px"><div class="card-title">Meals \u2022 ' + menu[0] + (trip ? ' \u2022 out of town' : '') + '</div>';
+  if (plan) h += '<p style="font-size:14px;margin-bottom:8px">Breakfast, lunch and dinner: <strong>' + plan.oz + ' oz</strong> meat, fish or eggs' + (plan.cupsNum < 0.2 ? ', no starch' : ', <strong>' + plan.cups + ' cup</strong> rice or potato') + ', vegetables' + (plan.tsp ? ', ' + plan.tsp + ' tsp oil' : '') + '.</p>';
+  else h += '<p style="font-size:14px;margin-bottom:8px">Set your daily goals in the Diet tab to see portions here.</p>';
+  h += dietTable(["Time","Meal"], rows);
+  if (skipped.length) h += '<p style="font-size:13px;margin-top:8px">Skipped to fit your calories: ' + skipped.join(', ') + '.</p>';
+  if (trip) h += '<p style="font-size:13px;margin-top:8px">Pack protein powder and creatine. Snacks depend on what you can find.</p>';
+  return h + '</div>';
+}
+
 function dietTable(head, rows) {
   return '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr>' +
     head.map(function(c) { return '<th style="text-align:left;padding:6px;border-bottom:2px solid #999">' + c + '</th>'; }).join('') + '</tr>' +
@@ -67,6 +191,7 @@ function dietTable(head, rows) {
 
 function dietSections() {
   return [
+    ["Your portions", '<div id="portion-out">' + portionSection() + '</div>'],
     ["Daily schedule", dietTable(["Time","Meal","What to eat"], DIET.schedule.map(function(r) {
       return [r[0] + '<br><small>wknd ' + r[1] + '</small>', r[2], r[3]]; })) + '<p>' + DIET.scheduleNote + '</p>'],
     ["This week", dietTable(["Day","Lunch","Dinner"], DIET.week) + '<p>' + DIET.cookNote + '</p>'],
@@ -82,9 +207,9 @@ function renderDietTab() {
   MACROS.forEach(function(x) {
     var v = String(m[x[0]] || '').replace(/[^0-9]/g, '');
     h += '<label style="display:flex;justify-content:space-between;align-items:center;margin:8px 0">' + x[1] + ' (' + x[2] + ')' +
-      '<input type="number" inputmode="numeric" min="0" value="' + v + '" onchange="saveMacro(\'' + x[0] + '\', this.value)" style="width:110px;min-height:44px;font-size:16px;padding:6px"></label>';
+      '<input type="number" inputmode="numeric" min="0" value="' + v + '" onchange="saveMacro(\'' + x[0] + '\', this.value); refreshPortions()" style="width:110px;min-height:44px;font-size:16px;padding:6px"></label>';
   });
-  h += '</div>';
+  h += '</div>' + tdeeCard();
   dietSections().forEach(function(s, i) {
     h += '<details class="warmup-card"' + (i === 0 ? ' open' : '') + '><summary class="warmup-label" style="min-height:32px;cursor:pointer">' + s[0] + '</summary>' + s[1] + '</details>';
   });
