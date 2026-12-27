@@ -157,6 +157,8 @@ body {
   gap: 16px;
   margin-bottom: 16px;
 }
+.video-list summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.video-link { display: block; padding: 10px 0; color: inherit; }
 .card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -1267,12 +1269,48 @@ function setWeek(n) {
 /* ========================================
    WARMUP / STRETCH TIMERS
    ======================================== */
-function blockCard(title, id, mins, items) {
+var VIDEOS = {
+  warm: [
+    ["ckC0h2AzjLM", "Ash\u2019s Yoga for Runners, Day 1", 15],
+    ["iYiWk5GdwQo", "Ash\u2019s Yoga for Runners, Day 2", 11],
+    ["3rtF9LxL90E", "Ash\u2019s Yoga for Runners, Day 3", 14],
+    ["Dz_JBpvUfk8", "Ash\u2019s Yoga for Runners, Day 4", 12],
+    ["yJqjNhPyVNE", "Ash\u2019s Yoga for Runners, Day 5", 11],
+    ["nMOTa4M4LNc", "Ash\u2019s Yoga for Runners, Day 6", 12],
+    ["9k7uRsWbZK8", "Ash\u2019s Yoga for Runners, Day 7", 12],
+    ["In_u6433VcI", "Ash\u2019s Yoga for Runners, Day 8", 12],
+    ["y0am-SEU0Ho", "Ash\u2019s Yoga for Runners, Day 9", 13],
+    ["u5254tLlNzo", "Ash\u2019s Yoga for Runners, Day 10", 13]
+  ],
+  stretch: [
+    ["j9MOhBDIhuE", "Hips and low back mobility (Kaleigh Cohen)", 9],
+    ["IjH_8pdybfs", "Post-workout stretch (Kaleigh Cohen)", 12],
+    ["72MQmD8Z9Zw", "Everyday stretch (Pamela Reif)", 8],
+    ["zpRoJ_V0r7w", "Hip, leg and butt mobility (Pamela Reif)", 6],
+    ["itJE4neqDJw", "Daily full-body stretch (MadFit)", 14]
+  ],
+  rest: [
+    ["HxZ6Xz73nGA", "Freedom Flow (Yoga With Adriene)", 18],
+    ["cBPP_izKKSs", "Detox yoga flow (Yoga With Adriene)", 21],
+    ["GwSbLuAoOyw", "Yoga for the spine (Yoga With Adriene)", 29],
+    ["bQWwWaWXPS0", "Yoga for writers (Yoga With Adriene)", 29],
+    ["RHFtS0m8F_A", "Full-body stretch (Kaleigh Cohen)", 15],
+    ["oN1EmKYwzBc", "Back, hips and glutes stretch (Kaleigh Cohen)", 18]
+  ]
+};
+function videoLinks(list) {
+  return list.map(function(v) {
+    return '<a class="video-link" href="https://youtu.be/' + v[0] + '" target="_blank" rel="noopener">\u25B6 ' + v[1] + ' \u2022 ' + v[2] + ' min</a>';
+  }).join('');
+}
+function blockCard(title, id, mins, items, videos) {
   var h = '<div class="warmup-card"><div class="warmup-header"><div class="warmup-label">' + title + ' \u2022 ' + mins + ' min</div>';
   h += '<button class="warmup-timer-btn" id="' + id + '" onclick="blockTimer(\'' + id + '\',' + (mins*60) + ')">Start ' + fmt(mins*60) + '</button></div>';
   h += '<ul class="block-list">';
   items.forEach(function(t) { h += '<li>' + t + '</li>'; });
-  return h + '</ul>';
+  h += '</ul>';
+  if (videos) h += '<details class="video-list"><summary>Follow-along videos</summary>' + videoLinks(videos) + '</details>';
+  return h;
 }
 function blockTimer(id, total) {
   var btn = document.getElementById(id);
@@ -1543,6 +1581,7 @@ function renderWorkoutTab() {
     h += '</div>';
   });
 
+  h += '<div class="card" style="margin-bottom:16px"><div class="card-title">Rest Day Yoga</div>' + videoLinks(VIDEOS.rest) + '</div>';
   h += '<div class="card" style="margin-bottom:16px"><div class="card-title">12 Weeks</div>';
   WEEKS.forEach(function(note, i) {
     h += '<div class="wk-row"><span class="wk-badge">' + (i+1) + '</span><div class="wk-note">' + note + '</div></div>';
@@ -1762,7 +1801,7 @@ function startWorkout(key) {
   h += '<div class="week-row"><button class="print-btn" onclick="printSheets([\'' + key + '\'], activeSwaps)">Print this workout</button></div>';
 
   // Warmup
-  h += blockCard('Warmup', 'wu-timer', w.mins, w.warmup);
+  h += blockCard('Warmup', 'wu-timer', w.mins, w.warmup, w.pt ? null : VIDEOS.warm);
   h += '<input class="warmup-input" id="warmup-desc" placeholder="Warmup notes..."></div>';
 
   // Exercises
@@ -1830,7 +1869,7 @@ function startWorkout(key) {
   h += '</div>';
 
   // Cooldown
-  h += '<div style="margin-top:18px">' + blockCard(w.pt ? 'Cooldown' : 'Stretch', 'cd-timer', w.pt ? 5 : 10, w.stretch) + '</div></div>';
+  h += '<div style="margin-top:18px">' + blockCard(w.pt ? 'Cooldown' : 'Stretch', 'cd-timer', w.pt ? 5 : 10, w.stretch, w.pt ? null : VIDEOS.stretch) + '</div></div>';
 
   // Notes
   h += '<div class="notes-section">';
