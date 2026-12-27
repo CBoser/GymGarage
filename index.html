@@ -321,15 +321,6 @@ body {
 
 .ex-info { font-size: 13px; color: var(--muted); margin-left: 38px; margin-top: 4px; }
 .ex-alt { font-size: 12px; color: var(--accent); margin-left: 38px; margin-top: 4px; font-weight: 600; }
-.cue-toggle {
-  font-size: 12px;
-  color: #bbb;
-  margin-left: 38px;
-  margin-top: 6px;
-  cursor: pointer;
-  padding: 4px 0;
-  font-weight: 600;
-}
 .cue-text {
   font-size: 12px;
   color: var(--muted);
@@ -796,7 +787,6 @@ body {
   .ex-name { font-size: 19px; }
   .ex-info { font-size: 14px; }
   .rest-btn { padding: 9px 20px; font-size: 15px; }
-  .cue-toggle { font-size: 13px; }
   .cue-text { font-size: 13px; }
 
   /* Set tracking grid */
@@ -955,7 +945,19 @@ body {
 @media (max-width:600px) { .day-grid { gap:8px; } .day-card { padding:16px 6px; } .day-name { font-size:19px; } .info-row { flex-direction:column; } .card-side { flex:1; } }
 .block-list { padding-left:18px; font-size:14px; line-height:1.7; margin-bottom:8px; }
 #print-area { display:none; }
-@media print {
+.today { background:var(--card, #fff); border:2px solid var(--accent); border-radius:18px; padding:18px; margin-bottom:18px; text-align:center; }
+  .today-kicker { font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
+  .today-name { font-size:30px; font-weight:800; margin-top:4px; }
+  .today-sub { font-size:14px; color:var(--muted); margin-top:2px; }
+  .today-btn { display:block; width:100%; margin-top:14px; padding:16px; font:inherit; font-size:18px; font-weight:700; color:#fff; background:var(--accent); border:0; border-radius:14px; cursor:pointer; }
+  .wo-bar { position:sticky; top:0; z-index:20; background:var(--bg, #f4f2ee); padding-top:max(10px, env(safe-area-inset-top)); padding-bottom:10px; }
+  .wo-progress { font-size:13px; font-weight:700; color:var(--accent); }
+  .cue-text { display:block; }
+  .last-wt, .swap-btn { margin-left:38px; }
+  .last-wt { font-size:13px; font-weight:700; color:var(--accent); margin-top:4px; }
+  .swap-btn { margin-top:10px; padding:10px 14px; min-height:44px; font:inherit; font-size:13px; font-weight:600; color:inherit; background:none; border:1.5px solid rgba(128,128,128,.35); border-radius:10px; cursor:pointer; }
+
+  @media print {
   @page { size: letter portrait; margin: 0.4in; }
   html, body { height:auto; background:#fff; color:#000; }
   #app { display:none; }
@@ -1615,10 +1617,38 @@ function switchTab(tab) {
   renderHome();
 }
 
+function lastWeights(name) {
+  var hist = loadHistory();
+  for (var i = hist.length - 1; i >= 0; i--) {
+    var hit = (hist[i].data || []).filter(function(d) { return d.exercise === name; })[0];
+    if (!hit) continue;
+    var vals = hit.sets.map(function(x) { return x.weight; }).filter(Boolean);
+    if (vals.length) return vals.join(', ');
+  }
+  return '';
+}
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function todayCard(draft) {
+  var dow = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
+  var keys = weekKeys(), all = keys.lift.concat(keys.pt);
+  var k = all.filter(function(x) { return WORKOUTS[x].dow === dow; })[0];
+  var resume = draft && WORKOUTS[draft.dayKey];
+  if (resume) k = draft.dayKey;
+  if (!k) return '<div class="today"><div class="today-kicker">Today \u2022 ' + dow + '</div><div class="today-name">Rest day</div><div class="today-sub">Walk, or pick a yoga video below.</div></div>';
+  var w = WORKOUTS[k];
+  var done = loadHistory().some(function(e) { return e.day === k && e.date === dateStr(new Date()); });
+  return '<div class="today"><div class="today-kicker">' + (resume ? 'In progress' : 'Today \u2022 ' + dow) + '</div><div class="today-name">' + w.name + '</div><div class="today-sub">' + w.sub + ' \u2022 ' + w.exs.length + (w.pt ? ' moves' : ' exercises') + '</div>' +
+    '<button class="today-btn" onclick="startWorkout(\'' + k + '\')">' + (resume ? 'Resume workout' : done ? 'Done today \u2713 Do it again' : 'Start workout') + '</button></div>';
+}
+function updateProgress() {
+  var el = document.getElementById('wo-progress');
+  if (el) el.textContent = document.querySelectorAll('.ex-card.complete').length + ' of ' + document.querySelectorAll('.ex-card').length + ' done';
+}
 function renderWorkoutTab() {
   var h = '';
   var draft = loadDraft();
   var p = PHASES[phaseOf(currentWeek)];
+  h += todayCard(draft);
   h += '<div class="week-row"><select aria-label="Week" onchange="setWeek(+this.value)">';
   for (var n = 1; n <= 12; n++) h += '<option value="' + n + '"' + (n === currentWeek ? ' selected' : '') + '>Week ' + n + ' \u2014 ' + PHASES[phaseOf(n)].name + '</option>';
   h += '</select><button class="print-btn" onclick="printWeek()">Print this week</button></div>';
@@ -1853,6 +1883,7 @@ function startWorkout(key) {
   // Top bar
   h += '<div class="wo-bar">';
   h += '<button class="back-btn" onclick="showHome()">\u2190 Back</button>';
+  h += '<div class="wo-progress" id="wo-progress"></div>';
   h += '<div class="wo-timer-global" id="global-timer">0:00</div>';
   h += '</div>';
 
@@ -1881,7 +1912,7 @@ function startWorkout(key) {
     h += '<div class="ex-row1">';
     h += '<div class="ex-id"><span class="ex-num">' + (ex.tag || ei+1) + '</span>';
     if (hasAlts) {
-      h += '<span class="ex-name-swap" onclick="toggleSwapPicker(\'' + key + '\',' + ei + ')">' + ex.n + '\u00A0<span class="swap-arrow" id="swap-arrow-' + ei + '">\u25BC</span></span>';
+      h += '<span class="ex-name">' + ex.n + '</span>';
     } else {
       h += '<span class="ex-name">' + ex.n + '</span>';
     }
@@ -1910,8 +1941,10 @@ function startWorkout(key) {
       h += '</div>';
     }
 
-    h += '<div class="cue-toggle" onclick="toggleCue(' + ei + ')" id="cue-toggle-' + ei + '">\u25B6 Form cue</div>';
-    h += '<div class="cue-text hidden" id="cue-' + ei + '">' + ex.cue + '</div>';
+    h += '<div class="cue-text">' + ex.cue + '</div>';
+    var prev = lastWeights(ex.n);
+    if (prev) h += '<div class="last-wt">Last time: ' + esc(prev) + '</div>';
+    if (hasAlts) h += '<button class="swap-btn" onclick="toggleSwapPicker(\'' + key + '\',' + ei + ')">\u21C4 Swap exercise <span class="swap-arrow" id="swap-arrow-' + ei + '">\u25BC</span></button>';
     h += '</div>';
 
     h += '<div class="sets-grid">';
@@ -1944,7 +1977,7 @@ function startWorkout(key) {
   // Save bar
   h += '<div class="save-bar">';
   h += '<button class="save-btn secondary" onclick="discardWorkout()">Discard</button>';
-  h += '<button class="save-btn primary" onclick="saveWorkout(\'' + key + '\')">Save Session \u2713</button>';
+  h += '<button class="save-btn primary" onclick="saveWorkout(\'' + key + '\')">Finish workout \u2713</button>';
   h += '</div>';
 
   // Progression reference
@@ -1961,6 +1994,7 @@ function startWorkout(key) {
   }
 
   setupAutosave(key);
+  updateProgress();
 
   if (!isRerender) window.scrollTo(0, 0);
 
@@ -1993,24 +2027,17 @@ function toggleCheck(dayKey, ei, si, prefix) {
     }
   }
   var card = document.getElementById('ex-' + ei);
+  if (el.classList.contains('checked') && !allDone && ex.rest) {
+    if (timers[ei]) toggleTimer(ei, ex.rest);
+    toggleTimer(ei, ex.rest);
+  }
   if (allDone) {
     card.classList.add('complete');
   } else {
     card.classList.remove('complete');
   }
+  updateProgress();
   if (currentWorkoutKey) saveDraft(currentWorkoutKey);
-}
-
-function toggleCue(ei) {
-  var cue = document.getElementById('cue-' + ei);
-  var toggle = document.getElementById('cue-toggle-' + ei);
-  if (cue.classList.contains('hidden')) {
-    cue.classList.remove('hidden');
-    toggle.innerHTML = '\u25BC Form cue';
-  } else {
-    cue.classList.add('hidden');
-    toggle.innerHTML = '\u25B6 Form cue';
-  }
 }
 
 function toggleTimer(ei, totalSec) {
