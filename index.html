@@ -301,6 +301,7 @@ body {
 .ex-name { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
 
 .rest-btn {
+  white-space: nowrap; flex-shrink: 0;
   padding: 7px 16px;
   border-radius: 20px;
   font-size: 14px;
@@ -977,7 +978,7 @@ body {
   .sheet .s-ex span { font-size:8.5pt; color:#333; }
   .sheet .s-set { width:9%; }
   .sheet .off { background:#ccc; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .s-notes { border:1px solid #555; height:0.8in; margin-top:8px; padding:4px; }
+  .s-notes { box-sizing:border-box; width:99.5%; border:1px solid #555; height:0.8in; margin-top:8px; padding:4px; }
 }
 </style>
 </head>
@@ -1817,7 +1818,7 @@ function startWorkout(key) {
     h += '<div class="ex-row1">';
     h += '<div class="ex-id"><span class="ex-num">' + (ex.tag || ei+1) + '</span>';
     if (hasAlts) {
-      h += '<span class="ex-name-swap" onclick="toggleSwapPicker(\'' + key + '\',' + ei + ')">' + ex.n + ' <span class="swap-arrow" id="swap-arrow-' + ei + '">\u25BC</span></span>';
+      h += '<span class="ex-name-swap" onclick="toggleSwapPicker(\'' + key + '\',' + ei + ')">' + ex.n + '\u00A0<span class="swap-arrow" id="swap-arrow-' + ei + '">\u25BC</span></span>';
     } else {
       h += '<span class="ex-name">' + ex.n + '</span>';
     }
