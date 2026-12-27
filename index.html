@@ -953,7 +953,18 @@ body {
   .wo-bar { position:sticky; top:0; z-index:20; background:var(--bg, #f4f2ee); padding-top:max(10px, env(safe-area-inset-top)); padding-bottom:10px; }
   .wo-progress { font-size:13px; font-weight:700; color:var(--accent); }
   .cue-text { display:block; }
-  .last-wt, .swap-btn { margin-left:38px; }
+  .last-wt, .ex-actions, .edit-form { margin-left:38px; }
+  .ex-actions, .add-ex { display:flex; flex-wrap:wrap; gap:8px; }
+  .add-ex { margin-top:14px; }
+  .add-ex .edit-form { flex-basis:100%; margin-left:0; }
+  .edit-form { margin-top:10px; padding:12px; border:1.5px solid var(--border); border-radius:12px; background:var(--card); }
+  .edit-form label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:8px; }
+  .edit-form input { display:block; width:100%; margin-top:4px; padding:10px; font:inherit; font-size:16px; color:var(--dark); border:1.5px solid var(--border); border-radius:10px; }
+  .edit-row { display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:8px; }
+  .edit-actions { display:flex; flex-wrap:wrap; gap:8px; }
+  .edit-actions button { min-height:44px; padding:0 14px; font:inherit; font-size:14px; font-weight:700; color:var(--dark); background:none; border:1.5px solid rgba(128,128,128,.35); border-radius:10px; cursor:pointer; }
+  .edit-actions .edit-save { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .edit-hint { font-size:12px; color:var(--muted); margin-top:8px; }
   .last-wt { font-size:13px; font-weight:700; color:var(--accent); margin-top:4px; }
   .swap-btn { margin-top:10px; padding:10px 14px; min-height:44px; font:inherit; font-size:13px; font-weight:600; color:inherit; background:none; border:1.5px solid rgba(128,128,128,.35); border-radius:10px; cursor:pointer; }
 
@@ -1405,6 +1416,7 @@ function buildProgram(week) {
     WORKOUTS[k] = { name: d.name, sub: d.sub, dow: d.dow, focus: "PT", exs: d.exs, warmup: [], stretch: [], mins: 0, pt: true };
     addVariants(k, WORKOUTS[k]);
   });
+  applyCustom();
 }
 function weekKeys() {
   var p = phaseOf(currentWeek) + 1;
@@ -1830,6 +1842,130 @@ function removeTrip(i) {
   if (!confirm('Remove the ' + t[i].name + ' trip?')) return;
   t.splice(i, 1); saveTrips(t); renderHome();
 }
+/* ---- Your own changes to a workout: stored on this device, applied every time it is built ---- */
+function loadCustom() {
+  try { var c = JSON.parse(localStorage.getItem('bgym_custom') || '{}'); return c && typeof c === 'object' ? c : {}; } catch (e) { return {}; }
+}
+function saveCustom(c) { try { localStorage.setItem('bgym_custom', JSON.stringify(c)); } catch (e) {} }
+function canEdit(key) { return key.length > 1; }
+function cleanText(t, max) { return String(t || '').replace(/'/g, '\u2019').replace(/[<>&"\\]/g, '').trim().slice(0, max); }
+function applyCustom() {
+  var all = loadCustom();
+  Object.keys(all).forEach(function(key) {
+    var w = WORKOUTS[key], c = all[key];
+    if (!w || !c || !canEdit(key)) return;
+    var out = [];
+    w.exs.forEach(function(e) {
+      if ((c.removed || []).indexOf(e.n) >= 0) return;
+      var ed = c.edits && c.edits[e.n];
+      if (!ed) { out.push(e); return; }
+      var o = {}; for (var p in e) o[p] = e[p];
+      o.orig = e.n;
+      if (ed.n && ed.n !== e.n) { o.n = ed.n; o.cue = ed.cue || ''; o.alts = []; }
+      if (ed.r) o.r = ed.r;
+      if (ed.rest !== undefined) o.rest = ed.rest;
+      if (ed.s) { o.s = ed.s; o.alts = o.alts.map(function(a) { var d = {}; for (var q in a) d[q] = a[q]; d.s = ed.s; return d; }); }
+      out.push(o);
+    });
+    (c.added || []).forEach(function(a, i) {
+      var o = ex('+', a.n, a.s, a.r, a.rest, '', []);
+      o.added = i; out.push(o);
+    });
+    w.exs = out; w.custom = true;
+  });
+}
+function toggleEdit(id) {
+  var f = document.getElementById('edit-form-' + id);
+  if (f) f.classList.toggle('hidden');
+}
+function editForm(id, ex, isNew) {
+  var h = '<div class="edit-form hidden" id="edit-form-' + id + '">';
+  h += '<label>Exercise<input id="ef-n-' + id + '" value="' + (isNew ? '' : ex.n) + '" maxlength="40" autocomplete="off"></label>';
+  h += '<div class="edit-row"><label>Sets<input id="ef-s-' + id + '" type="number" inputmode="numeric" min="1" max="6" value="' + (isNew ? 2 : ex.s) + '"></label>';
+  h += '<label>Reps or time<input id="ef-r-' + id + '" value="' + (isNew ? '10' : ex.r) + '" maxlength="12" autocomplete="off"></label>';
+  h += '<label>Rest (sec)<input id="ef-t-' + id + '" type="number" inputmode="numeric" min="0" max="600" value="' + (isNew ? 45 : ex.rest) + '"></label></div>';
+  h += '<div class="edit-actions"><button class="edit-save" onclick="saveEdit(\'' + id + '\')">' + (isNew ? 'Add exercise' : 'Save change') + '</button>';
+  if (!isNew) h += '<button onclick="removeExercise(' + id + ')">Remove</button>';
+  h += '<button onclick="toggleEdit(\'' + id + '\')">Cancel</button></div>';
+  h += '<div class="edit-hint">Saved on this phone for this workout until you reset it.</div></div>';
+  return h;
+}
+function readEditForm(id) {
+  var n = cleanText(document.getElementById('ef-n-' + id).value, 40);
+  var sets = parseInt(document.getElementById('ef-s-' + id).value, 10);
+  var r = cleanText(document.getElementById('ef-r-' + id).value, 12);
+  var rest = parseInt(document.getElementById('ef-t-' + id).value, 10);
+  if (!n) { alert('Type an exercise name.'); return null; }
+  if (!(sets >= 1 && sets <= 6)) { alert('Sets must be 1 to 6.'); return null; }
+  if (!r) { alert('Type the reps or time, like 10 or 30s.'); return null; }
+  if (!(rest >= 0 && rest <= 600)) rest = 45;
+  return { n: n, s: sets, r: r, rest: rest };
+}
+function entryFor(all, key) {
+  if (!all[key]) all[key] = {};
+  var c = all[key];
+  c.edits = c.edits || {}; c.removed = c.removed || []; c.added = c.added || [];
+  return c;
+}
+function rerenderEdited(key) { buildProgram(currentWeek); startWorkout(key); }
+function saveEdit(id) {
+  var key = currentWorkoutKey, v = readEditForm(id);
+  if (!key || !v) return;
+  saveDraft(key);
+  var all = loadCustom(), c = entryFor(all, key);
+  if (id === 'new') c.added.push(v);
+  else {
+    var ei = +id, base = WORKOUTS[key].exs[ei], active = getActiveEx(key, ei);
+    if (base.added !== undefined) c.added[base.added] = v;
+    else {
+      var orig = base.orig || base.n;
+      if (v.n !== orig) v.cue = v.n === active.n ? active.cue : '';
+      c.edits[orig] = v;
+      delete activeSwaps[key + '-' + ei];
+    }
+  }
+  saveCustom(all);
+  saveDraft(key);
+  rerenderEdited(key);
+}
+function removeExercise(ei) {
+  var key = currentWorkoutKey, base = WORKOUTS[key].exs[ei];
+  if (!confirm('Remove ' + getActiveEx(key, ei).n + ' from this workout?')) return;
+  saveDraft(key);
+  var all = loadCustom(), c = entryFor(all, key);
+  if (base.added !== undefined) c.added.splice(base.added, 1);
+  else { var orig = base.orig || base.n; c.removed.push(orig); delete c.edits[orig]; }
+  saveCustom(all);
+  /* what was typed for the later exercises moves up one place with them */
+  function shift(map, prefix) {
+    var out = {};
+    Object.keys(map || {}).forEach(function(k) {
+      var m = prefix ? (k.indexOf(prefix) === 0 && /^\d+$/.test(k.slice(prefix.length)) ? [k, prefix, k.slice(prefix.length), ''] : null) : k.match(/^(c[wd]-)(\d+)(-\d+)$/);
+      if (!m) { out[k] = map[k]; return; }
+      var i = +m[2];
+      if (i === ei) return;
+      out[m[1] + (i > ei ? i - 1 : i) + m[3]] = map[k];
+    });
+    return out;
+  }
+  var d = loadDraft();
+  activeSwaps = shift(activeSwaps, key + '-');
+  if (d) {
+    d.weights = shift(d.weights); d.checks = shift(d.checks); d.activeSwaps = activeSwaps;
+    try { localStorage.setItem('bgym_draft', JSON.stringify(d)); } catch (e) {}
+  }
+  rerenderEdited(key);
+}
+function resetCustom() {
+  var key = currentWorkoutKey;
+  if (!confirm('Put this workout back to the plan? This also clears the weights and checkmarks you entered today.')) return;
+  var all = loadCustom(); delete all[key]; saveCustom(all);
+  activeSwaps = {};
+  var d = loadDraft();
+  if (d) { d.weights = {}; d.checks = {}; d.activeSwaps = {}; try { localStorage.setItem('bgym_draft', JSON.stringify(d)); } catch (e) {} }
+  rerenderEdited(key);
+}
+
 function startDated(key, week) { buildProgram(week); startWorkout(key); }
 function printDated(key, week) { buildProgram(week); printSheets([key]); }
 
@@ -2134,7 +2270,11 @@ function startWorkout(key) {
     h += '<div class="cue-text">' + ex.cue + '</div>';
     var prev = lastWeights(ex.n);
     if (prev) h += '<div class="last-wt">Last time: ' + esc(prev) + '</div>';
-    if (hasAlts) h += '<button class="swap-btn" onclick="toggleSwapPicker(\'' + key + '\',' + ei + ')">\u21C4 Swap exercise <span class="swap-arrow" id="swap-arrow-' + ei + '">\u25BC</span></button>';
+    h += '<div class="ex-actions">';
+    if (hasAlts) h += '<button class="swap-btn" onclick="toggleSwapPicker(\'' + key + '\',' + ei + ')">\u21C4 Swap <span class="swap-arrow" id="swap-arrow-' + ei + '">\u25BC</span></button>';
+    if (canEdit(key)) h += '<button class="swap-btn" onclick="toggleEdit(\'' + ei + '\')">\u270E Edit</button>';
+    h += '</div>';
+    if (canEdit(key)) h += editForm(String(ei), ex, false);
     h += '</div>';
 
     h += '<div class="sets-grid">';
@@ -2154,6 +2294,11 @@ function startWorkout(key) {
     h += '</div></div>';
   });
   h += '</div>';
+  if (canEdit(key)) {
+    h += '<div class="add-ex"><button class="swap-btn" onclick="toggleEdit(\'new\')">+ Add exercise</button>';
+    if (w.custom) h += '<button class="swap-btn" onclick="resetCustom()">Reset to plan</button>';
+    h += editForm('new', null, true) + '</div>';
+  }
 
   // Cooldown
   if (!w.pt) h += '<div style="margin-top:18px">' + blockCard('Stretch', 'cd-timer', w.smins || 10, w.stretch, VIDEOS.stretch) + '</div></div>';

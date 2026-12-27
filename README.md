@@ -19,6 +19,7 @@ A Progressive Web App (PWA) for tracking strength training workouts in the garag
 - **Calendar** - Every day of the 12 weeks, with Full, Short, Hotel gym and Room only versions
 - **Out of Town** - Add a trip in the Calendar tab and lift days default to the Hotel gym version (trips stay on the device)
 - **Exercise Swaps** - Tap "Swap exercise" to pick an alternative
+- **Edit Workouts** - Rename an exercise, change sets, reps or rest, add or remove exercises, and reset to the plan (saved on the device)
 - **Last Time** - Your most recent weights show under each exercise
 - **Warmup Section** - Custom description and timer at the start of each workout
 - **Rest Timers** - Start when you check off a set, keep time while the phone sleeps, and the screen stays on during a workout where the browser allows it
