@@ -15,9 +15,13 @@ A Progressive Web App (PWA) for tracking strength training workouts in the garag
 
 - **12-Week Garage Plan** - 3 lift days (10 min warmup, lifts, 10 min stretch) and 3 short PT days per week
 - **Printable Sheets** - Print one workout or the whole week, one page per day
-- **Exercise Swaps** - Tap any exercise name to swap it for an alternative (e.g. Rack Pull to Conventional Deadlift)
+- **Today** - One button starts or resumes the day's workout, using the plan's real dates (Dec 28, 2026 to Mar 21, 2027)
+- **Calendar** - Every day of the 12 weeks, with Full, Short, Hotel gym and Room only versions
+- **Out of Town** - Add a trip in the Calendar tab and lift days default to the Hotel gym version (trips stay on the device)
+- **Exercise Swaps** - Tap "Swap exercise" to pick an alternative
+- **Last Time** - Your most recent weights show under each exercise
 - **Warmup Section** - Custom description and timer at the start of each workout
-- **Rest Timers** - Per-exercise countdown timers with visual alerts
+- **Rest Timers** - Start when you check off a set, keep time while the phone sleeps, and the screen stays on during a workout where the browser allows it
 - **Session Timer** - Global elapsed time for the entire workout
 - **Workout History** - All saved sessions stored locally on device
 - **Program Reference** - Full exercise details, form cues, and progression rules

@@ -17,13 +17,13 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  --accent: #C75B12;
+  --accent: #B4500E;
   --accent-light: #fff7ed;
   --dark: #1a1a1a;
   --bg: #f4f2ef;
   --card: #ffffff;
   --border: #e8e5e0;
-  --muted: #94908a;
+  --muted: #66625c;
   --green: #22c55e;
   --green-bg: #f0fdf4;
   --yellow: #eab308;
@@ -363,7 +363,7 @@ body {
   font-size: 15px;
   font-family: var(--mono);
   font-weight: 700;
-  color: #ccc;
+  color: var(--muted);
 }
 .sr-input {
   flex: 1;
@@ -978,6 +978,36 @@ body {
   .cal input { display:block; width:100%; box-sizing:border-box; margin:6px 0; padding:11px; font:inherit; font-size:16px; border:1.5px solid rgba(128,128,128,.35); border-radius:10px; }
   .cal label { display:block; font-size:13px; color:var(--muted); }
 
+/* Review pass: touch targets 44px+, readable text, visible focus */
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .nav-tab { min-height:44px; padding-left:2px; padding-right:2px; }
+  .nav-tab.active { color:#fff; }
+  .back-btn { min-height:44px; padding:8px 12px 8px 0; color:var(--dark); }
+  .print-btn, .warmup-timer-btn, .rest-btn { min-height:44px; }
+  .rest-btn, .warmup-timer-btn { color:var(--dark); }
+  .rest-btn.active, .rest-btn.go, .warmup-timer-btn.active { color:#fff; }
+  .install-dismiss { min-width:44px; min-height:44px; color:var(--dark); }
+  .video-list summary { min-height:44px; display:flex; align-items:center; cursor:pointer; }
+  .video-list summary::before { content:'\25B8'; margin-right:8px; }
+  .video-list[open] summary::before { content:'\25BE'; }
+  .warmup-input { min-height:44px; }
+  .sr-input { min-width:0; }
+  .sr-chk { flex:0 0 48px; color:var(--muted); border-color:var(--muted); background:#fff; }
+  .sr-chk.checked { color:#fff; background:#15803d; border-color:#15803d; }
+  .sr-input, .notes-input, .warmup-input, .sync-textarea { font-size:16px; }
+  .sets-head, .day-count, .cal-dow, .warmup-label, .section-label, .swap-option-info { font-size:12px; }
+  .swap-arrow { font-size:12px; }
+  .cue-text { font-size:13px; font-style:normal; }
+  .home-meta, .sync-desc, .sync-hint, .notes-label, .prog-text, .wo-timer-global { color:var(--muted); }
+  .save-btn.secondary, .sync-merge-btn.cancel { color:var(--dark); }
+  .cal-day { min-height:50px; }
+  .cal-day small { font-size:11px; }
+  .hist-card { display:flex; align-items:stretch; gap:8px; padding:0; cursor:default; }
+  .hist-open { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; text-align:left; padding:14px 16px; font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+  .hist-open .hist-stat { max-width:none; text-align:left; overflow-wrap:anywhere; }
+  .hist-del { min-width:64px; min-height:44px; margin:0; font:inherit; font-size:13px; font-weight:600; color:var(--muted); background:none; border:0; border-left:1px solid var(--border); cursor:pointer; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+
   @media print {
   @page { size: letter portrait; margin: 0.4in; }
   html, body { height:auto; background:#fff; color:#000; }
@@ -1284,6 +1314,7 @@ function loadWeek() {
   return (w >= 1 && w <= 12) ? w : 1;
 }
 var currentWeek = loadWeek();
+var viewWeek = null;
 
 /* Old A/B/C entries stay defined so saved history still opens */
 var EXTRA = [
@@ -1340,6 +1371,11 @@ function addVariants(key, base, k, week, phase) {
 }
 function buildProgram(week) {
   currentWeek = week;
+  /* the old Day A/B/C stay usable so a workout in progress or saved history still opens */
+  ['A','B','C'].forEach(function(k) {
+    var o = WORKOUTS[k];
+    if (o && !o.warmup) { o.warmup = LIFT_WARMUP; o.stretch = LIFT_STRETCH; o.mins = 10; }
+  });
   var p = phaseOf(week);
   function dayLists(i) {
     var d = lifts(i);
@@ -1381,6 +1417,7 @@ function setWeek(n) {
   }
   activeSwaps = {};
   try { localStorage.setItem('bgym_week', n); } catch(e) {}
+  viewWeek = n;
   buildProgram(n);
   renderHome();
 }
@@ -1509,7 +1546,7 @@ var activeSwaps = {}; // tracks which exercise index is swapped: { "A-0": 1 } me
 var currentWorkoutKey = null;
 
 function loadHistory() {
-  try { return JSON.parse(localStorage.getItem('bgym_history') || '[]'); }
+  try { var h = JSON.parse(localStorage.getItem('bgym_history') || '[]'); return Array.isArray(h) ? h.filter(function(e) { return e && typeof e === 'object'; }) : []; }
   catch(e) { return []; }
 }
 function saveHistory(h) {
@@ -1518,7 +1555,7 @@ function saveHistory(h) {
 function getLastDate(key) {
   var hist = loadHistory();
   for (var i = hist.length - 1; i >= 0; i--) {
-    if (hist[i].day === key) return hist[i].date;
+    if (String(hist[i].day).split('-')[0] === key) return hist[i].date;
   }
   return null;
 }
@@ -1662,10 +1699,10 @@ function renderHome() {
   h += '<button class="nav-tab ' + (currentTab === 'sync' ? 'active' : '') + '" onclick="switchTab(\'sync\')">Sync</button>';
   h += '</div>';
 
-  buildProgram(loadWeek());
+  buildProgram(viewWeek);
   if (currentTab === 'calendar') {
     h += renderCalendarTab();
-    buildProgram(loadWeek());
+    buildProgram(viewWeek);
   } else if (currentTab === 'workout') {
     h += renderWorkoutTab();
   } else if (currentTab === 'history') {
@@ -1696,17 +1733,23 @@ function lastWeights(name) {
 }
 function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
 function todayCard(draft) {
-  var dow = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date().getDay()];
-  var keys = weekKeys(), all = keys.lift.concat(keys.pt);
-  var k = all.filter(function(x) { return WORKOUTS[x].dow === dow; })[0];
+  var now = new Date(), dow = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][now.getDay()];
+  var plan = planOn(now), week = plan ? plan.week : viewWeek, k = null;
+  if (plan) k = plan.key;
+  else { var keys = weekKeys(); k = keys.lift.concat(keys.pt).filter(function(x) { return WORKOUTS[x].dow === dow; })[0]; }
   var resume = draft && WORKOUTS[draft.dayKey];
-  if (resume) k = draft.dayKey;
-  if (!k) return '<div class="today"><div class="today-kicker">Today \u2022 ' + dow + '</div><div class="today-name">Rest day</div><div class="today-sub">Walk, or pick a yoga video below.</div></div>';
-  if (!resume && tripOn(iso(new Date())) && !WORKOUTS[k].pt) k += '-h';
-  var w = WORKOUTS[k];
-  var done = loadHistory().some(function(e) { return e.day.split('-')[0] === k.split('-')[0] && e.date === dateStr(new Date()); });
-  return '<div class="today"><div class="today-kicker">' + (resume ? 'In progress' : 'Today \u2022 ' + dow) + '</div><div class="today-name">' + w.name + '</div><div class="today-sub">' + w.sub + ' \u2022 ' + w.exs.length + (w.pt ? ' moves' : ' exercises') + '</div>' +
-    '<button class="today-btn" onclick="startWorkout(\'' + k + '\')">' + (resume ? 'Resume workout' : done ? 'Done today \u2713 Do it again' : 'Start workout') + '</button></div>';
+  if (resume) { k = draft.dayKey; week = draft.week || week; }
+  var head = '<div class="today"><div class="today-kicker">';
+  if (!k) return head + 'Today \u2022 ' + dow + '</div><div class="today-name">Rest day</div><div class="today-sub">Walk, or pick a yoga video below.</div></div>';
+  buildProgram(week);
+  if (!resume && tripOn(iso(now)) && !WORKOUTS[k].pt) k += '-h';
+  var w = WORKOUTS[k], today = dateStr(now);
+  var done = loadHistory().some(function(e) { return e.date === today && String(e.day).split('-')[0] === k.split('-')[0]; });
+  var started = resume && draft.sessionStart ? ' \u2022 started ' + dateStr(new Date(draft.sessionStart)) : '';
+  var html = head + (resume ? 'In progress' + started : 'Today \u2022 ' + dow + (plan ? ' \u2022 Week ' + week : '')) + '</div><div class="today-name">' + w.name + '</div><div class="today-sub">' + w.sub + ' \u2022 ' + w.exs.length + (w.pt ? ' moves' : ' exercises') + '</div>' +
+    '<button class="today-btn" onclick="startDated(\'' + k + '\',' + week + ')">' + (resume ? 'Resume workout' : done ? 'Done today \u2713 Do it again' : 'Start workout') + '</button></div>';
+  buildProgram(viewWeek);
+  return html;
 }
 function updateProgress() {
   var el = document.getElementById('wo-progress');
@@ -1830,25 +1873,23 @@ function renderWorkoutTab() {
   return h;
 }
 
+function entryTitle(entry) {
+  var w = WORKOUTS[entry.day];
+  return w ? w.name + ' \u2014 ' + w.sub : 'Workout';
+}
 function renderHistoryTab() {
   var hist = loadHistory();
   if (hist.length === 0) {
-    return '<div class="hist-empty"><div class="hist-empty-icon">\uD83C\uDFCB\uFE0F</div><div class="hist-empty-text">No workouts saved yet.<br>Complete a session to see it here.</div></div>';
+    return '<div class="hist-empty"><div class="hist-empty-icon">\uD83C\uDFCB\uFE0F</div><div class="hist-empty-text">No workouts saved yet.<br>Finish a workout to see it here.</div></div>';
   }
   var h = '<div class="hist-grid-ipad">';
   for (var i = hist.length - 1; i >= 0; i--) {
-    var entry = hist[i];
-    var w = WORKOUTS[entry.day];
-    h += '<div class="hist-card" style="cursor:pointer" onclick="editEntry(' + i + ')">';
-    h += '<div class="hist-left">';
-    h += '<div class="hist-day">' + w.name + ' \u2014 ' + w.sub + '</div>';
-    h += '<div class="hist-date">' + entry.date + (entry.week ? ' &bull; Wk ' + entry.week : '') + (entry.duration ? ' &bull; ' + entry.duration : '') + (entry.warmup ? ' &bull; WU: ' + entry.warmup.substring(0, 30) : '') + '</div>';
-    h += '</div>';
-    h += '<div class="hist-right">';
-    if (entry.notes) h += '<div class="hist-stat" style="max-width:200px;text-align:right">' + entry.notes.substring(0, 60) + (entry.notes.length > 60 ? '...' : '') + '</div>';
-    h += '<div class="hist-del" onclick="event.stopPropagation();deleteEntry(' + i + ')">delete</div>';
-    h += '</div>';
-    h += '</div>';
+    var entry = hist[i], notes = entry.notes || '';
+    h += '<div class="hist-card"><button class="hist-open" onclick="editEntry(' + i + ')">';
+    h += '<span class="hist-day">' + esc(entryTitle(entry)) + '</span>';
+    h += '<span class="hist-date">' + esc(entry.date || '') + (entry.week ? ' \u2022 Wk ' + esc(entry.week) : '') + (entry.duration ? ' \u2022 ' + esc(entry.duration) : '') + '</span>';
+    if (notes) h += '<span class="hist-stat">' + esc(notes.substring(0, 80)) + (notes.length > 80 ? '\u2026' : '') + '</span>';
+    h += '</button><button class="hist-del" aria-label="Delete this workout" onclick="deleteEntry(' + i + ')">Delete</button></div>';
   }
   h += '</div>';
   return h;
@@ -1863,13 +1904,13 @@ function renderProgramTab() {
     h += '<div style="font-size:13px;color:var(--muted);margin-bottom:12px">' + w.focus + '</div>';
     w.exs.forEach(function(ex, i) {
       h += '<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">';
-      h += '<span style="background:var(--accent);color:white;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;margin-top:1px">' + (i+1) + '</span>';
+      h += '<span style="background:var(--accent);color:white;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:1px">' + (ex.tag || i+1) + '</span>';
       h += '<div>';
       h += '<div style="font-size:14px;font-weight:700">' + ex.n + '</div>';
-      h += '<div style="font-size:12px;color:var(--muted)">' + (ex.r.indexOf(':') > 0 ? ex.r + ' steady' : ex.s + 'x' + ex.r + ' &bull; Rest ' + fmt(ex.rest)) + '</div>';
-      h += '<div style="font-size:11px;color:var(--muted);font-style:italic;margin-top:2px">' + ex.cue + '</div>';
+      h += '<div style="font-size:13px;color:var(--muted)">' + (ex.r.indexOf(':') > 0 ? ex.r + ' steady' : ex.s + 'x' + ex.r + ' &bull; Rest ' + fmt(ex.rest)) + '</div>';
+      h += '<div style="font-size:13px;color:var(--muted);margin-top:2px">' + ex.cue + '</div>';
       if (ex.alts && ex.alts.length > 0) {
-        h += '<div style="font-size:11px;color:var(--accent);margin-top:2px;font-weight:600">Swap: ' + ex.alts.map(function(a) { return a.n; }).join(', ') + '</div>';
+        h += '<div style="font-size:13px;color:var(--accent);margin-top:2px;font-weight:600">Swap: ' + ex.alts.map(function(a) { return a.n; }).join(', ') + '</div>';
       }
       h += '</div></div>';
     });
@@ -1900,7 +1941,7 @@ function renderSyncTab() {
 
   // Textarea for data
   h += '<div class="sync-code-area">';
-  h += '<textarea class="sync-textarea" id="sync-data" placeholder="Export data will appear here, or paste data from your other device..."></textarea>';
+  h += '<textarea class="sync-textarea" id="sync-data" aria-label="Workout data" placeholder="Export data will appear here, or paste data from your other device..."></textarea>';
   h += '<div class="sync-status" id="sync-status"></div>';
   h += '<div class="sync-merge-btns hidden" id="sync-merge-options">';
   h += '<button class="sync-merge-btn merge" onclick="mergeImport()">Merge</button>';
@@ -1926,6 +1967,7 @@ function deleteEntry(idx) {
    WORKOUT VIEW
    ======================================== */
 function clearAllTimers() {
+  keepAwake(false);
   Object.keys(timers).forEach(function(k) {
     if (timers[k]) clearInterval(timers[k]);
   });
@@ -2006,12 +2048,14 @@ function startWorkout(key) {
 
   // Warn if switching days with an existing draft
   if (!isRerender && !isResume && draft && draft.dayKey !== key) {
-    if (!confirm('You have an unsaved ' + WORKOUTS[draft.dayKey].name + ' workout. Starting ' + WORKOUTS[key].name + ' will discard it. Continue?')) return;
+    var open = WORKOUTS[draft.dayKey];
+    if (open && !confirm('You have an unfinished ' + open.name + ' workout. Starting ' + WORKOUTS[key].name + ' will delete what you entered. Continue?')) return;
     clearDraft();
   }
 
   clearAllTimers();
 
+  if (isResume && !WORKOUTS[key]) { clearDraft(); renderHome(); return; }
   if (isResume) {
     sessionStart = draft.sessionStart;
     if (draft.week) buildProgram(draft.week);
@@ -2043,7 +2087,7 @@ function startWorkout(key) {
 
   // Warmup
   if (!w.pt) h += blockCard('Warmup', 'wu-timer', w.mins, w.warmup, VIDEOS.warm);
-  if (!w.pt) h += '<input class="warmup-input" id="warmup-desc" placeholder="Warmup notes..."></div>';
+  if (!w.pt) h += '<input class="warmup-input" id="warmup-desc" aria-label="Warmup notes" placeholder="Warmup notes"></div>';
 
   // Exercises
   h += '<div class="ex-grid-ipad">';
@@ -2103,8 +2147,8 @@ function startWorkout(key) {
     for (var si = 0; si < ex.s; si++) {
       h += '<div class="set-row">';
       h += '<div class="sr-num">' + (si+1) + '</div>';
-      h += '<input class="sr-input corey" id="cw-' + ei + '-' + si + '" placeholder="\u2014" inputmode="' + (w.pt ? 'text' : 'decimal') + '">';
-      h += '<button class="sr-chk" id="cd-' + ei + '-' + si + '" onclick="toggleCheck(\'' + key + '\',' + ei + ',' + si + ',\'cd\')">\u2713</button>';
+      h += '<input class="sr-input corey" id="cw-' + ei + '-' + si + '" aria-label="' + ex.n + ' set ' + (si+1) + (w.pt ? ' note' : ' weight') + '" autocomplete="off" placeholder="\u2014" inputmode="' + (w.pt ? 'text' : 'decimal') + '">';
+      h += '<button class="sr-chk" aria-label="' + ex.n + ' set ' + (si+1) + ' done" id="cd-' + ei + '-' + si + '" onclick="toggleCheck(\'' + key + '\',' + ei + ',' + si + ',\'cd\')">\u2713</button>';
       h += '</div>';
     }
     h += '</div></div>';
@@ -2117,7 +2161,7 @@ function startWorkout(key) {
   // Notes
   h += '<div class="notes-section">';
   h += '<div class="notes-label">Session Notes</div>';
-  h += '<textarea class="notes-input" id="session-notes" placeholder="How did it feel? Weight changes? Form cues to remember?"></textarea>';
+  h += '<textarea class="notes-input" id="session-notes" aria-label="Session notes" placeholder="How did it feel? Weight changes? Form cues to remember?"></textarea>';
   h += '</div>';
 
   // Save bar
@@ -2129,7 +2173,7 @@ function startWorkout(key) {
   // Progression reference
   h += '<div class="prog-box">';
   h += '<div class="prog-title">Progression</div>';
-  h += '<div class="prog-text"><strong>Barbell:</strong> +5 lbs when all sets complete &bull; <strong>DB:</strong> +2.5\u20135 lbs per hand &bull; <strong>Failed twice?</strong> Drop 10% and rebuild.</div>';
+  h += '<div class="prog-text">Add weight when every set is done with good reps left. <strong>Barbell or stack:</strong> +5 lbs. <strong>Dumbbells:</strong> next pair up. <strong>Missed twice?</strong> Drop 10% and rebuild.</div>';
   h += '</div>';
 
   document.getElementById('app').innerHTML = h;
@@ -2141,6 +2185,7 @@ function startWorkout(key) {
 
   setupAutosave(key);
   updateProgress();
+  keepAwake(true);
 
   if (!isRerender) window.scrollTo(0, 0);
 
@@ -2195,31 +2240,50 @@ function toggleTimer(ei, totalSec) {
     btn.textContent = 'Rest ' + fmt(totalSec);
     return;
   }
-  var left = totalSec;
+  var end = Date.now() + totalSec * 1000;
   btn.className = 'rest-btn active';
-  btn.textContent = '\u23F1 ' + fmt(left);
+  btn.textContent = '\u23F1 ' + fmt(totalSec);
   timers[ei] = setInterval(function() {
-    left--;
+    var b = document.getElementById('rest-' + ei);
+    var left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    if (!b) { clearInterval(timers[ei]); timers[ei] = null; return; }
     if (left <= 0) {
       clearInterval(timers[ei]);
       timers[ei] = null;
-      btn.className = 'rest-btn go';
-      btn.textContent = 'GO!';
+      b.className = 'rest-btn go';
+      b.textContent = 'GO!';
+      try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
       setTimeout(function() {
-        if (!timers[ei]) {
-          btn.className = 'rest-btn';
-          btn.textContent = 'Rest ' + fmt(totalSec);
-        }
+        var c = document.getElementById('rest-' + ei);
+        if (c && !timers[ei]) { c.className = 'rest-btn'; c.textContent = 'Rest ' + fmt(totalSec); }
       }, 4000);
     } else {
-      if (left <= 5) btn.className = 'rest-btn go';
-      btn.textContent = '\u23F1 ' + fmt(left);
+      if (left <= 5) b.className = 'rest-btn go';
+      b.textContent = '\u23F1 ' + fmt(left);
     }
-  }, 1000);
+  }, 500);
 }
+
+/* Keep the screen on during a workout, where the browser allows it */
+var wakeLock = null;
+function keepAwake(on) {
+  try {
+    if (on && navigator.wakeLock && !wakeLock) {
+      navigator.wakeLock.request('screen').then(function(l) {
+        wakeLock = l;
+        l.addEventListener('release', function() { wakeLock = null; });
+      }).catch(function() {});
+    } else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', function() {
+  if (document.visibilityState === 'visible' && currentWorkoutKey) keepAwake(true);
+});
 
 function saveWorkout(dayKey) {
   var w = WORKOUTS[dayKey];
+  var total = document.querySelectorAll('.ex-card').length, doneCount = document.querySelectorAll('.ex-card.complete').length;
+  if (doneCount < total && !confirm(doneCount + ' of ' + total + ' exercises are checked off. Finish and save anyway?')) return;
   var elapsed = sessionStart ? Math.floor((Date.now() - sessionStart) / 1000) : 0;
   var notes = '';
   var notesEl = document.getElementById('session-notes');
@@ -2328,7 +2392,8 @@ function importData() {
     if (!parsed.history || !Array.isArray(parsed.history)) {
       throw new Error('Invalid format');
     }
-    pendingImportData = parsed.history;
+    pendingImportData = parsed.history.filter(function(e) { return e && typeof e === 'object' && typeof e.day === 'string'; });
+    parsed.history = pendingImportData;
     var existing = loadHistory();
     if (existing.length === 0) {
       // No existing data, just import directly
@@ -2436,12 +2501,13 @@ function editEntry(idx) {
   currentWorkoutKey = null;
   var hist = loadHistory();
   var entry = hist[idx];
-  var w = WORKOUTS[entry.day];
+  if (!entry) { renderHome(); return; }
+  var w = { name: entryTitle(entry).split(' \u2014 ')[0] };
 
   var h = '';
   h += '<div class="wo-bar">';
   h += '<button class="back-btn" onclick="currentTab=\'history\';renderHome()">\u2190 Back</button>';
-  h += '<div class="wo-timer-global">' + entry.date + '</div>';
+  h += '<div class="wo-timer-global">' + esc(entry.date || '') + '</div>';
   h += '</div>';
 
   h += '<div class="wo-header">';
@@ -2451,12 +2517,12 @@ function editEntry(idx) {
 
   if (entry.duration) {
     h += '<div class="section-bar"><div class="section-label">Duration</div>';
-    h += '<div class="section-text">' + entry.duration + '</div></div>';
+    h += '<div class="section-text">' + esc(entry.duration) + '</div></div>';
   }
 
   h += '<div class="warmup-card">';
   h += '<div class="warmup-header"><div class="warmup-label">Warmup</div></div>';
-  h += '<input class="warmup-input" id="edit-warmup" placeholder="Warmup description...">';
+  h += '<input class="warmup-input" id="edit-warmup" aria-label="Warmup notes" placeholder="Warmup notes">';
   h += '</div>';
 
   h += '<div class="ex-grid-ipad">';
@@ -2466,7 +2532,7 @@ function editEntry(idx) {
       h += '<div class="ex-top">';
       h += '<div class="ex-row1"><div class="ex-id">';
       h += '<span class="ex-num">' + (ei+1) + '</span>';
-      h += '<span class="ex-name">' + exData.exercise + '</span>';
+      h += '<span class="ex-name">' + esc(exData.exercise) + '</span>';
       h += '</div></div></div>';
 
       h += '<div class="sets-grid">';
@@ -2478,7 +2544,7 @@ function editEntry(idx) {
       exData.sets.forEach(function(set, si) {
         h += '<div class="set-row">';
         h += '<div class="sr-num">' + (si+1) + '</div>';
-        h += '<input class="sr-input corey" id="edit-w-' + ei + '-' + si + '" inputmode="numeric">';
+        h += '<input class="sr-input corey" id="edit-w-' + ei + '-' + si + '" aria-label="' + esc(exData.exercise) + ' set ' + (si+1) + '" autocomplete="off">';
         h += '</div>';
       });
       h += '</div></div>';
@@ -2488,7 +2554,7 @@ function editEntry(idx) {
 
   h += '<div class="notes-section">';
   h += '<div class="notes-label">Session Notes</div>';
-  h += '<textarea class="notes-input" id="edit-notes" placeholder="Session notes..."></textarea>';
+  h += '<textarea class="notes-input" id="edit-notes" aria-label="Session notes" placeholder="Session notes"></textarea>';
   h += '</div>';
 
   h += '<div class="save-bar">';
@@ -2582,7 +2648,7 @@ function getInstallBannerHTML() {
     h += '<div class="install-text-desc">Add this to your home screen for full-screen use, offline access, and faster loading.</div>';
   }
   h += '</div>';
-  h += '<button class="install-dismiss" onclick="dismissInstall()">\u2715</button>';
+  h += '<button class="install-dismiss" aria-label="Hide install tip" onclick="dismissInstall()">\u2715</button>';
   h += '</div>';
   return h;
 }
@@ -2608,7 +2674,9 @@ if ('serviceWorker' in navigator) {
 /* ========================================
    INIT
    ======================================== */
-buildProgram(loadWeek());
+var todayPlan = planOn(new Date());
+viewWeek = todayPlan ? todayPlan.week : loadWeek();
+buildProgram(viewWeek);
 showHome();
 </script>
 </body>

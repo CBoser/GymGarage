@@ -1,7 +1,7 @@
 {
   "name": "Boser Garage Gym",
   "short_name": "Garage Gym",
-  "description": "Strength Foundation Workout Tracker",
+  "description": "12-week garage workout plan and tracker",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
