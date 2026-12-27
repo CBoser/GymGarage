@@ -1,4 +1,4 @@
-var CACHE_NAME = 'boser-gym-v7';
+var CACHE_NAME = 'boser-gym-v9';
 var urlsToCache = [
   './index.html',
   './icon-192.png',

@@ -964,6 +964,9 @@ body {
   .edit-actions { display:flex; flex-wrap:wrap; gap:8px; }
   .edit-actions button { min-height:44px; padding:0 14px; font:inherit; font-size:14px; font-weight:700; color:var(--dark); background:none; border:1.5px solid rgba(128,128,128,.35); border-radius:10px; cursor:pointer; }
   .edit-actions .edit-save { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .set-tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; padding-left:48px; }
+  .set-tools button { min-height:44px; padding:0 12px; font:inherit; font-size:13px; font-weight:600; color:var(--dark); background:none; border:1.5px dashed rgba(128,128,128,.5); border-radius:10px; cursor:pointer; }
+  .set-tools button[disabled] { opacity:.4; }
   .edit-hint { font-size:12px; color:var(--muted); margin-top:8px; }
   .last-wt { font-size:13px; font-weight:700; color:var(--accent); margin-top:4px; }
   .swap-btn { margin-top:10px; padding:10px 14px; min-height:44px; font:inherit; font-size:13px; font-weight:600; color:inherit; background:none; border:1.5px solid rgba(128,128,128,.35); border-radius:10px; cursor:pointer; }
@@ -1554,6 +1557,7 @@ var sessionStart = null;
 var globalTimer = null;
 var warmupTimer = null;
 var warmupSeconds = 0;
+var extraSets = {}; // sets added for today only: { "G1A-0": 1 }
 var activeSwaps = {}; // tracks which exercise index is swapped: { "A-0": 1 } means Day A exercise 0 uses alt index 1
 var currentWorkoutKey = null;
 
@@ -1605,6 +1609,7 @@ function saveDraft(dayKey) {
     warmupSeconds: warmupSeconds,
     warmupRunning: !!warmupTimer,
     activeSwaps: JSON.parse(JSON.stringify(activeSwaps)),
+    extraSets: JSON.parse(JSON.stringify(extraSets)),
     sessionStart: sessionStart,
     savedAt: Date.now()
   };
@@ -1923,6 +1928,7 @@ function saveEdit(id) {
       c.edits[orig] = v;
       delete activeSwaps[key + '-' + ei];
     }
+    delete extraSets[key + '-' + ei];
   }
   saveCustom(all);
   saveDraft(key);
@@ -1950,7 +1956,9 @@ function removeExercise(ei) {
   }
   var d = loadDraft();
   activeSwaps = shift(activeSwaps, key + '-');
+  extraSets = shift(extraSets, key + '-');
   if (d) {
+    d.extraSets = extraSets;
     d.weights = shift(d.weights); d.checks = shift(d.checks); d.activeSwaps = activeSwaps;
     try { localStorage.setItem('bgym_draft', JSON.stringify(d)); } catch (e) {}
   }
@@ -1960,9 +1968,9 @@ function resetCustom() {
   var key = currentWorkoutKey;
   if (!confirm('Put this workout back to the plan? This also clears the weights and checkmarks you entered today.')) return;
   var all = loadCustom(); delete all[key]; saveCustom(all);
-  activeSwaps = {};
+  activeSwaps = {}; extraSets = {};
   var d = loadDraft();
-  if (d) { d.weights = {}; d.checks = {}; d.activeSwaps = {}; try { localStorage.setItem('bgym_draft', JSON.stringify(d)); } catch (e) {} }
+  if (d) { d.weights = {}; d.checks = {}; d.activeSwaps = {}; d.extraSets = {}; try { localStorage.setItem('bgym_draft', JSON.stringify(d)); } catch (e) {} }
   rerenderEdited(key);
 }
 
@@ -2116,12 +2124,31 @@ function clearAllTimers() {
 
 function getActiveEx(key, ei) {
   var w = WORKOUTS[key];
-  var swapKey = key + '-' + ei;
-  var swapIdx = activeSwaps[swapKey];
-  if (swapIdx !== undefined && swapIdx >= 0 && w.exs[ei].alts && w.exs[ei].alts[swapIdx]) {
-    return w.exs[ei].alts[swapIdx];
+  var swapIdx = activeSwaps[key + '-' + ei];
+  var e = w.exs[ei];
+  if (swapIdx !== undefined && swapIdx >= 0 && e.alts && e.alts[swapIdx]) e = e.alts[swapIdx];
+  var extra = extraSets[key + '-' + ei] || 0;
+  if (!extra) return e;
+  var o = {}; for (var p in e) o[p] = e[p];
+  o.s = Math.max(1, Math.min(8, e.s + extra));
+  return o;
+}
+function changeSets(ei, by) {
+  var key = currentWorkoutKey, id = key + '-' + ei;
+  if (!key) return;
+  var base = WORKOUTS[key].exs[ei].s, now = getActiveEx(key, ei).s, next = Math.max(1, Math.min(8, now + by));
+  if (next === now) return;
+  saveDraft(key);
+  extraSets[id] = next - base;
+  if (!extraSets[id]) delete extraSets[id];
+  /* a removed set takes its entry with it */
+  var d = loadDraft();
+  if (d) {
+    if (by < 0) { delete d.weights['cw-' + ei + '-' + now]; delete d.weights['cw-' + ei + '-' + (now - 1)]; delete d.checks['cd-' + ei + '-' + (now - 1)]; }
+    d.extraSets = extraSets;
+    try { localStorage.setItem('bgym_draft', JSON.stringify(d)); } catch (e) {}
   }
-  return w.exs[ei];
+  startWorkout(key);
 }
 
 function toggleSwapPicker(key, ei) {
@@ -2196,10 +2223,12 @@ function startWorkout(key) {
     sessionStart = draft.sessionStart;
     if (draft.week) buildProgram(draft.week);
     activeSwaps = draft.activeSwaps || {};
+    extraSets = draft.extraSets || {};
     warmupSeconds = draft.warmupSeconds || 0;
   } else if (!isRerender) {
     sessionStart = Date.now();
     activeSwaps = {};
+    extraSets = {};
   }
 
   currentWorkoutKey = key;
@@ -2245,7 +2274,7 @@ function startWorkout(key) {
     h += '</div>';
     if (ex.rest) h += '<button class="rest-btn" id="rest-' + ei + '" onclick="toggleTimer(' + ei + ',' + ex.rest + ')">Rest ' + fmt(ex.rest) + '</button>';
     h += '</div>';
-    h += '<div class="ex-info">' + (w.pt ? ex.r + ' \u2022 one round' : ex.r.indexOf(':') > 0 ? ex.r + ' steady' : ex.s + ' sets \u00D7 ' + ex.r + ' reps') + '</div>';
+    h += '<div class="ex-info">' + (w.pt ? ex.r + (ex.s > 1 ? ' \u00D7 ' + ex.s + ' rounds' : ' \u2022 one round') : ex.r.indexOf(':') > 0 ? ex.r + ' steady' : ex.s + ' sets \u00D7 ' + ex.r + ' reps') + '</div>';
 
     // Swap picker (hidden by default)
     if (hasAlts) {
@@ -2289,6 +2318,11 @@ function startWorkout(key) {
       h += '<div class="sr-num">' + (si+1) + '</div>';
       h += '<input class="sr-input corey" id="cw-' + ei + '-' + si + '" aria-label="' + ex.n + ' set ' + (si+1) + (w.pt ? ' note' : ' weight') + '" autocomplete="off" placeholder="\u2014" inputmode="' + (w.pt ? 'text' : 'decimal') + '">';
       h += '<button class="sr-chk" aria-label="' + ex.n + ' set ' + (si+1) + ' done" id="cd-' + ei + '-' + si + '" onclick="toggleCheck(\'' + key + '\',' + ei + ',' + si + ',\'cd\')">\u2713</button>';
+      h += '</div>';
+    }
+    if (ex.r.indexOf(':') < 0 || w.pt) {
+      h += '<div class="set-tools"><button onclick="changeSets(' + ei + ',1)"' + (ex.s >= 8 ? ' disabled' : '') + '>+ Add set</button>';
+      if (ex.s > 1) h += '<button onclick="changeSets(' + ei + ',-1)">\u2212 Remove last set</button>';
       h += '</div>';
     }
     h += '</div></div>';
