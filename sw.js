@@ -1,4 +1,4 @@
-var CACHE_NAME = 'boser-gym-v14';
+var CACHE_NAME = 'boser-gym-v15';
 var urlsToCache = [
   './index.html',
   './diet.js',
@@ -30,7 +30,7 @@ self.addEventListener('fetch', function(event) {
         });
         return response;
       }).catch(function() {
-        return caches.match(event.request);
+        return caches.match(event.request, { ignoreSearch: true });
       })
     );
   } else {
