@@ -967,6 +967,10 @@ body {
   .set-tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; padding-left:48px; }
   .set-tools button { min-height:44px; padding:0 12px; font:inherit; font-size:13px; font-weight:600; color:var(--dark); background:none; border:1.5px dashed rgba(128,128,128,.5); border-radius:10px; cursor:pointer; }
   .set-tools button[disabled] { opacity:.4; }
+  .meal-times { margin-bottom:14px; }
+  .meal-times summary { min-height:44px; display:flex; align-items:center; font-weight:700; font-size:16px; cursor:pointer; }
+  .meal-times summary::before { content:'\25B8'; margin-right:8px; }
+  .meal-times[open] summary::before { content:'\25BE'; }
   .prog-note { font-size:13px; color:var(--muted); margin:0 2px 14px; }
   .prog-ex { display:flex; gap:10px; align-items:flex-start; margin-bottom:12px; }
   .prog-tag { background:var(--accent); color:#fff; border-radius:50%; width:26px; height:26px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; flex-shrink:0; margin-top:1px; }
@@ -1064,7 +1068,7 @@ body {
 <div class="app" id="app"></div>
 <div id="print-area"></div>
 
-<script src="diet.js?v=17"></script>
+<script src="diet.js?v=18"></script>
 <script>
 /* ========================================
    DATA
@@ -2095,6 +2099,9 @@ function renderProgramTab() {
   var h = '<div class="week-row"><select aria-label="Week" onchange="setWeek(+this.value)">';
   for (var n = 1; n <= 12; n++) h += '<option value="' + n + '"' + (n === currentWeek ? ' selected' : '') + '>Week ' + n + ' \u2014 ' + PHASES[phaseOf(n)].name + '</option>';
   h += '</select></div>';
+  if (typeof schedEditor === 'function') {
+    h += '<details class="card meal-times"' + (window.mealTimesOpen ? ' open' : '') + ' ontoggle="window.mealTimesOpen=this.open"><summary>Meal times</summary>' + schedEditor() + '</details>';
+  }
   h += '<p class="prog-note">Tap Edit to change an exercise. Changes stay for this four-week phase and show in the workout, the calendar and the printed sheets.</p>';
   h += '<div class="prog-grid-ipad">';
   weekKeys().lift.concat(weekKeys().pt).forEach(function(k) {
