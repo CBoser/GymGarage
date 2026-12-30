@@ -157,8 +157,6 @@ body {
   gap: 16px;
   margin-bottom: 16px;
 }
-.video-list summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
-.video-link { display: block; padding: 10px 0; color: inherit; }
 .card {
   background: var(--card);
   border: 1px solid var(--border);
@@ -1023,9 +1021,6 @@ body {
   .rest-btn, .warmup-timer-btn { color:var(--dark); }
   .rest-btn.active, .rest-btn.go, .warmup-timer-btn.active { color:#fff; }
   .install-dismiss { min-width:44px; min-height:44px; color:var(--dark); }
-  .video-list summary { min-height:44px; display:flex; align-items:center; cursor:pointer; }
-  .video-list summary::before { content:'\25B8'; margin-right:8px; }
-  .video-list[open] summary::before { content:'\25BE'; }
   .warmup-input { min-height:44px; }
   .sr-input { min-width:0; }
   .sr-chk { flex:0 0 48px; color:var(--muted); border-color:var(--muted); background:#fff; }
@@ -1077,8 +1072,8 @@ body {
 <div class="app" id="app"></div>
 <div id="print-area"></div>
 
-<script src="sync.js?v=19"></script>
-<script src="diet.js?v=19"></script>
+<script src="sync.js?v=20"></script>
+<script src="diet.js?v=20"></script>
 <script>
 /* ========================================
    DATA
@@ -1165,184 +1160,133 @@ function ex(tag, n, s, r, rest, cue, alts) {
 }
 
 var PHASES = [
-  { name: "Ease Back", weeks: "Weeks 1\u20134", effort: "Finish every set with about 4 good reps left. No grinding." },
-  { name: "Build", weeks: "Weeks 5\u20138", effort: "Finish every set with about 2\u20133 good reps left." },
-  { name: "Strength", weeks: "Weeks 9\u201312", effort: "Main lifts: about 2 good reps left. Never to failure." }
+  { name: "First Month", weeks: "Weeks 1\u20134", effort: "Easy effort: about 4 to 5 good reps left. Breathe out as you push or pull. Stop if anything hurts." },
+  { name: "Steady", weeks: "Weeks 5\u20138", effort: "Same easy effort: about 4 to 5 good reps left. Stop if anything hurts." },
+  { name: "Steady", weeks: "Weeks 9\u201312", effort: "Same easy effort: about 4 to 5 good reps left. Stop if anything hurts." }
 ];
 
+/* Low-impact plan: 20 to 30 minutes a day, the same level until the check-in */
 var WEEKS = [
-  "Relearn the moves. Very light. Two sets only.",
-  "Same weights. Smooth reps.",
-  "Add a third set to the first pair.",
-  "Small weight increase where form is clean.",
-  "New exercises. Start moderate.",
-  "Add weight or a rep or two.",
-  "Push a little. Keep form.",
-  "Lighter week: drop one set everywhere.",
-  "New exercises. Lower reps, a bit heavier.",
-  "Add a little weight.",
-  "Best working weights of the block.",
-  "Lighter week. Note your weights for the next plan."
+  "Easy start. Light and slow, two sets each.",
+  "Same moves, same weights. Smooth reps.",
+  "Same level. No added weight this month.",
+  "Same level. Keep every rep easy.",
+  "30-day check-in on Sat, Jan 30. Same level until you decide.",
+  "Same level until you decide to change it.",
+  "Same level until you decide to change it.",
+  "Same level until you decide to change it.",
+  "Same level until you decide to change it.",
+  "Same level until you decide to change it.",
+  "Same level until you decide to change it.",
+  "Last week. Note what felt good for the next plan."
 ];
 
 function phaseOf(week) { return week <= 4 ? 0 : (week <= 8 ? 1 : 2); }
 
-/* Sets for the first (main) pair and for the other pairs, by week */
-var MAIN_SETS  = [2,2,3,3, 3,3,3,2, 3,4,4,2];
-var OTHER_SETS = [2,2,2,2, 2,3,3,2, 2,2,2,2];
+/* Two sets of everything, every week */
+var SETS = 2;
 
-function lifts(p) {
-  function row(t, r, rest, n, cue, alts) { return ex(t, n, 2, r, rest, cue, alts); }
-  if (p === 0) return {
-    A: [
-      row("A1","10",60,"Goblet Squat","Hold DB at chest, sit between heels",[["Box Squat (bodyweight)","10","Sit back to the bench, stand tall"]]),
-      row("A2","10",60,"Machine Chest Press","Shoulder blades back, smooth reps",[["Push-Up on Tower Handles","8\u201312","Body straight"],["DB Floor Press","10","Pause on the floor"]]),
-      row("B1","12",45,"Seated Cable Row","Tall chest, pull to belly",[["One-Arm DB Row","10 ea","Hand on bench, elbow to hip"]]),
-      row("B2","12",45,"Leg Curl","Line knee up with the pivot, slow return",[["DB Romanian Deadlift","10","Push hips back"]]),
-      row("C1","8 ea",45,"Dead Bug","Low back pressed to floor")
-    ],
-    B: [
-      row("A1","8 ea",60,"Stair Step-Up","Bottom stair, whole foot on, hold support",[["Split Squat (supported)","8 ea","Hold the rack"]]),
-      row("A2","8 ea",60,"Half-Kneeling DB Press","Squeeze glute, ribs down",[["Machine Shoulder Press","10","Light stack, no back arch"]]),
-      row("B1","12",45,"Lat Pulldown","Lead with elbows, bar to chest",[["Band-Assisted Pull-Up","6","Full hang, control down"]]),
-      row("B2","12",45,"EZ Bar Curl","Elbows stay at your sides",[["DB Curl","12","No swinging"]]),
-      row("C1","20s ea",45,"Side Plank (knees)","Straight line from knees to head")
-    ],
-    C: [
-      row("A1","10",60,"DB Deadlift (from blocks)","Brace, push the floor away",[["Barbell Romanian Deadlift","8","Empty bar first, flat back"]]),
-      row("A2","10",60,"DB Bench Press","Shoulder blades back, slow down",[["Push-Up","8\u201312","Full range"]]),
-      row("B1","12",45,"Leg Extension","Light, pause at the top",[["Stair Step-Up","8 ea","Drive through the front foot"]]),
-      row("B2","15",45,"Rope Face Pull","Pull to forehead",[["Band Pull-Apart","15","Arms straight"]]),
-      row("C1","30s ea",45,"Suitcase Carry","One DB, stand tall, no leaning")
-    ]
-  };
-  if (p === 1) return {
-    A: [
-      row("A1","8",75,"DB Front Squat","DBs on shoulders, elbows up",[["Goblet Squat","10","Sit between heels"],["Barbell Back Squat","8","Only with catches set to stop the bar"]]),
-      row("A2","8",75,"DB Bench Press","Control the lowering",[["Barbell Bench Press","8","Spotter or catches set"],["Machine Chest Press","10","Smooth reps"]]),
-      row("B1","10 ea",60,"DB Row","No torso twist",[["Barbell Row","8","Hinge 45 degrees"]]),
-      row("B2","8 ea",60,"Single-Leg RDL","Hips square, reach long",[["Leg Curl","10","Slow return"]]),
-      row("C1","8",45,"Ab Wheel Rollout","Ribs down, stop before hips sag",[["Dead Bug","10 ea","Low back pressed to floor"]])
-    ],
-    B: [
-      row("A1","8 ea",75,"DB Reverse Lunge","Step back, front heel down",[["Leg Extension","10","Pause at the top"]]),
-      row("A2","8",75,"Standing DB Overhead Press","Squeeze glutes, no back arch",[["Machine Shoulder Press","8","Smooth reps"]]),
-      row("B1","5\u20138",60,"Pull-Up (band assist)","Power tower, full hang",[["Lat Pulldown","10","Lead with elbows"]]),
-      row("B2","10",60,"Rope Hammer Curl","Low pulley, neutral grip",[["DB Hammer Curl","10","No swinging"]]),
-      row("C1","25s ea",45,"Side Plank","Hips high")
-    ],
-    C: [
-      row("A1","8",75,"Barbell Romanian Deadlift","Bar stays close, flat back",[["DB Romanian Deadlift","8","Feel the hamstrings"]]),
-      row("A2","10",75,"Incline DB Press","Elbows at 45 degrees",[["Push-Up","10\u201315","Full range"]]),
-      row("B1","10",60,"Close-Grip Cable Row","Pause and squeeze",[["Chest-Supported DB Row","10","Incline bench"]]),
-      row("B2","12",60,"DB Lateral Raise","Stop at shoulder height",[["Rope Face Pull","15","Pull to forehead"]]),
-      row("C1","40s",45,"Farmer Carry","Heavy, tall posture")
-    ]
-  };
+function lifts() {
+  function row(t, r, n, cue, alts) { return ex(t, n, SETS, r, 30, cue, alts); }
   return {
     A: [
-      row("A1","6",90,"DB Front Squat","Elbows up, stay tall",[["Barbell Back Squat","6","Only with catches set to stop the bar"]]),
-      row("A2","8",90,"Machine Chest Press","Heavier stack, full control",[["Barbell Bench Press","5","Spotter or catches set"],["DB Floor Press","6","Pause on the floor"]]),
-      row("B1","8",60,"Barbell Row","Hinge 45 degrees",[["DB Row","8 ea","Pull elbow to hip"]]),
-      row("B2","10",60,"DB Hip Thrust","Upper back on bench, lock out",[["Leg Curl","8","Slow return"]]),
-      row("C1","10",45,"Tower Knee Raise","Curl pelvis up, no swinging",[["Ab Wheel Rollout","8","Ribs down"]])
+      row("A1","10","Sit-to-Stand","Bench behind you, no weight, chest tall",[["Wall-Supported Partial Squat","8","Back on the wall, bend only a little"]]),
+      row("A2","12","Machine Chest Press","Light stack, back stays on the pad",[["Incline Push-Up","8\u201312","Hands on the bench or bar, body straight"]]),
+      row("B1","12","Glute Bridge","No weight, lift only until hips are level",[["Banded Clamshell","12 ea","Hips stacked and still"]]),
+      row("B2","15","Band Pull-Apart","Light band, chest height",[["Shoulder Blade Squeeze","12","Hold 3 seconds, no band needed"]]),
+      row("C1","6 ea","Dead Bug Heel Taps","Knees bent, tap one heel, back stays still",[["Heel Slides","8 ea","On your back, slide one heel at a time"]])
     ],
     B: [
-      row("A1","6 ea",90,"Bulgarian Split Squat","Rear foot on bench, drop straight down",[["DB Reverse Lunge","8 ea","Front heel down"]]),
-      row("A2","8",90,"Arnold Press","Rotate as you press",[["Machine Shoulder Press","8","No back arch"]]),
-      row("B1","5\u20136",60,"Pull-Up or Chin-Up","Slow lowering",[["Lat Pulldown","8","Pause at bottom"]]),
-      row("B2","10",60,"Incline DB Curl","Full stretch at bottom",[["EZ Bar Curl","8","Elbows still"]]),
-      row("C1","10 ea",45,"Cable Pallof Press","Resist the twist",[["Band Pallof Press","12 ea","Resist the twist"]])
+      row("A1","8 ea","Low Step-Up","Bottom stair, hold support, no weight",[["Sit-to-Stand","10","Bench behind you, no weight"]]),
+      row("A2","12","Lat Pulldown (light)","Sit tall, bar to upper chest, no leaning back",[["Band Pull-Apart","15","Light band, chest height"]]),
+      row("B1","10 ea","Side-Lying Leg Raise","Hips stacked, small and slow",[["Banded Clamshell","12 ea","Hips stacked and still"]]),
+      row("B2","12","Seated DB Curl (light)","Back on the pad. Pick the dumbbells up off a bench, not the floor",[["Standing Band Curl","12","Elbows at your sides"]]),
+      row("C1","6 ea","Bird Dog","Reach long, back flat and still",[["Standing Bird Dog","6 ea","Hands on the bench, lift one leg a little"]])
     ],
     C: [
-      row("A1","5",120,"Barbell Deadlift","Reset each rep, flat back",[["DB Romanian Deadlift","8","Flat back"]]),
-      row("A2","8",90,"Incline DB Press","Control the lowering",[["Machine Chest Press","8","Smooth reps"]]),
-      row("B1","8",60,"Seated Cable Row","Pause at the belly",[["Chest-Supported DB Row","10","Incline bench"]]),
-      row("B2","12",60,"Rope Pushdown","Elbows pinned",[["Tower Dip (band assist)","6","Shoulders down, stop if they pinch"]]),
-      row("C1","30s",45,"Front Rack Carry","Ribs down, breathe")
+      row("A1","8","Wall-Supported Partial Squat","Back on the wall, bend only a little, hold 3 seconds",[["Sit-to-Stand","10","Bench behind you, no weight"]]),
+      row("A2","8\u201312","Incline Push-Up","Hands on the bench or bar, body straight",[["Machine Chest Press","12","Light stack, back stays on the pad"]]),
+      row("B1","10 ea","Standing Hip Extension","Hold support, small move, no back arch",[["Glute Bridge","12","No weight, lift only until hips are level"]]),
+      row("B2","12","Rope Pushdown (light)","Stand tall, elbows at your sides",[["Band Pushdown","12","Elbows at your sides"]]),
+      row("C1","15s ea","Side Plank (knees)","Straight line from knees to head",[["Dead Bug Heel Taps","6 ea","Back stays still"]])
     ]
   };
 }
 
 var LIFT_META = [
-  { k: "A", name: "Lift 1", sub: "Squat + Push", dow: "Tue" },
-  { k: "B", name: "Lift 2", sub: "Single Leg + Overhead", dow: "Thu" },
-  { k: "C", name: "Lift 3", sub: "Hinge + Pull", dow: "Sat" }
+  { k: "A", name: "Lift 1", sub: "Legs + Push", dow: "Tue" },
+  { k: "B", name: "Lift 2", sub: "Step + Pull", dow: "Thu" },
+  { k: "C", name: "Lift 3", sub: "Glutes + Arms", dow: "Sat" }
 ];
 
 var LIFT_WARMUP = [
-  "3 min easy on the rower",
-  "Foam roll quads, glutes and upper back, 2 min",
-  "World\u2019s greatest stretch, 3 per side",
-  "Band pull-aparts and arm circles, 15 each",
-  "Cat cow, 30s, then mini squats and glute bridges, 10 each",
-  "1\u20132 light warm-up sets of your first pair"
+  "3 min easy walk",
+  "Pelvic tilts on your back, 10 small ones",
+  "Small arm circles, 10 each way",
+  "One easy practice set of your first pair, no weight"
 ];
 var LIFT_STRETCH = [
-  "Roll calves and hamstrings (roller or stick), 2 min",
-  "Kneeling hip flexor stretch, 1 min per side",
-  "Hamstring stretch, 45s per side",
-  "Standing calf stretch, 45s per side",
-  "Upper back over the yoga wheel, gently, 1 min",
-  "Doorway chest stretch and child\u2019s pose, 1 min each",
-  "Figure 4 stretch, 45s per side"
+  "Kneeling hip flexor stretch, 45s per side, stay tall",
+  "Figure 4 stretch on your back, 45s per side",
+  "Standing calf stretch, 30s per side",
+  "Doorway chest stretch, 1 min"
 ];
 
 var PT = {
   P1: { name: "PT 1", sub: "Balance + Ankles", dow: "Mon", exs: [
-    ex("1","Crescent Lunge",1,"3:15",15,"Switch sides, tuck hips, reach tall"),
+    ex("1","Kneeling Hip Flexor Stretch",1,"2:00",15,"Switch sides, pad under the knee, stay tall"),
     ex("2","Flamingo with Table",1,"2:15",15,"Switch legs, light fingertips"),
-    ex("3","Forward Step-Down",1,"1:00",15,"Lower slowly, tap the heel"),
-    ex("4","Hip Hinge with Towel Pull",1,"1:00",15,"Push hips back, flat back"),
+    ex("3","Forward Step-Down",1,"1:00",15,"Low step, hold support, tap the heel"),
+    ex("4","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall"),
     ex("5","Quad Stretch",1,"1:00",15,"Hold support, switch sides"),
     ex("6","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
     ex("7","Right Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
     ex("8","Left Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
-    ex("9","Supported Foot-Elevated Split Squat",1,"1:00",15,"Hold support, switch sides"),
-    ex("10","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Pull toes to shin"),
-    ex("11","Right Banded Ankle Eversion",1,"0:45",15,"Turn sole out, knee still"),
-    ex("12","Right Banded Ankle Inversion",1,"0:45",15,"Turn sole in, knee still"),
-    ex("13","Seated Child\u2019s Pose",1,"1:00",15,"Breathe slowly"),
+    ex("9","Wall-Supported Partial Squat",1,"1:00",15,"Back on the wall, bend only a little"),
+    ex("10","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Sit in a chair, pull toes to shin"),
+    ex("11","Right Banded Ankle Eversion",1,"0:45",15,"Sit in a chair, turn sole out"),
+    ex("12","Right Banded Ankle Inversion",1,"0:45",15,"Sit in a chair, turn sole in"),
+    ex("13","Legs-Up Breathing",1,"1:00",15,"On your back, calves on a chair, breathe slowly"),
     ex("14","Banded Bridge",1,"0:30",15,"Press knees out"),
     ex("15","Banded Clamshell",1,"3:15",15,"Switch sides, hips still"),
-    ex("16","Figure 4 Stretch",1,"1:15",15,"Switch sides")
+    ex("16","Figure 4 Stretch",1,"1:15",15,"On your back, switch sides")
   ] },
   P2: { name: "PT 2", sub: "Mobility + Core", dow: "Wed", exs: [
-    ex("1","Cat Cow",1,"2:15",15,"Move with your breath"),
-    ex("2","Forward Step-Down",1,"1:00",15,"Lower slowly, tap the heel"),
-    ex("3","Hip Hinge with Towel Pull",1,"1:00",15,"Push hips back, flat back"),
+    ex("1","Pelvic Tilt",1,"2:00",15,"On your back, small and slow"),
+    ex("2","Forward Step-Down",1,"1:00",15,"Low step, hold support, tap the heel"),
+    ex("3","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall"),
     ex("4","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
-    ex("5","Single-Leg Chair Squat",1,"1:00",15,"Sit back with control"),
+    ex("5","Wall-Supported Partial Squat",1,"1:00",15,"Back on the wall, bend only a little"),
     ex("6","Right Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
     ex("7","Left Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
-    ex("8","Standing Groin Stretch",1,"1:00",15,"Switch sides"),
-    ex("9","Standing Side Bend with Reach",1,"0:45",15,"Switch sides"),
-    ex("10","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Pull toes to shin"),
-    ex("11","Right Banded Ankle Eversion",1,"0:45",15,"Turn sole out, knee still"),
-    ex("12","Right Banded Ankle Inversion",1,"0:45",15,"Turn sole in, knee still"),
+    ex("8","Standing Groin Stretch",1,"1:00",15,"Switch sides, stay upright"),
+    ex("9","Standing Hip Abduction",1,"1:00",15,"Hold support, switch sides, no leaning"),
+    ex("10","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Sit in a chair, pull toes to shin"),
+    ex("11","Right Banded Ankle Eversion",1,"0:45",15,"Sit in a chair, turn sole out"),
+    ex("12","Right Banded Ankle Inversion",1,"0:45",15,"Sit in a chair, turn sole in"),
     ex("13","Banded Bridge",1,"0:30",15,"Press knees out"),
-    ex("14","Plank",1,"0:30",15,"Straight line, breathe"),
-    ex("15","Elevated Down Dog",1,"1:45",15,"Hands on bench, hips back"),
-    ex("16","Knee Rocking",1,"1:45",15,"Small, easy range")
+    ex("14","Bird Dog",1,"1:00",15,"Reach long, back flat and still"),
+    ex("15","Heel Slides",1,"1:30",15,"On your back, one heel at a time"),
+    ex("16","Legs-Up Breathing",1,"2:00",15,"On your back, calves on a chair, breathe slowly")
   ] },
   P3: { name: "PT 3", sub: "Single Leg + Glutes", dow: "Fri", exs: [
-    ex("1","Crescent Lunge",1,"3:15",15,"Switch sides, tuck hips, reach tall"),
+    ex("1","Standing Hip Abduction",1,"2:00",15,"Hold support, switch sides, no leaning"),
     ex("2","Flamingo with Table",1,"2:15",15,"Switch legs, light fingertips"),
-    ex("3","Forward Step-Up",1,"0:45",15,"Knee tracks over toes"),
+    ex("3","Forward Step-Up",1,"0:45",15,"Low step, hold support"),
     ex("4","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
-    ex("5","Single-Leg Chair Squat",1,"1:00",15,"Sit back with control"),
-    ex("6","Right Single-Leg RDL",1,"1:15",15,"Hips square"),
-    ex("7","Left Single-Leg RDL",1,"1:15",15,"Hips square"),
+    ex("5","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall"),
+    ex("6","Right Side-Lying Leg Raise",1,"1:00",15,"Hips stacked, small and slow"),
+    ex("7","Left Side-Lying Leg Raise",1,"1:00",15,"Hips stacked, small and slow"),
     ex("8","Right Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
     ex("9","Left Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
-    ex("10","Wall Back Extension",1,"0:15",15,"Slow and controlled"),
-    ex("11","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Pull toes to shin"),
-    ex("12","Right Banded Ankle Eversion",1,"0:45",15,"Turn sole out, knee still"),
-    ex("13","Right Banded Ankle Inversion",1,"0:45",15,"Turn sole in, knee still"),
+    ex("10","Shoulder Blade Squeeze",1,"0:30",15,"Stand tall against the wall"),
+    ex("11","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Sit in a chair, pull toes to shin"),
+    ex("12","Right Banded Ankle Eversion",1,"0:45",15,"Sit in a chair, turn sole out"),
+    ex("13","Right Banded Ankle Inversion",1,"0:45",15,"Sit in a chair, turn sole in"),
     ex("14","Banded Bridge",1,"0:30",15,"Press knees out"),
-    ex("15","Bridge Curl",1,"0:30",15,"Hips stay up"),
-    ex("16","Kneeling Hip Flexor Stretch",1,"1:00",15,"Switch sides, tuck hips"),
-    ex("17","Knee Hug",1,"0:30",15,"Relax and breathe")
+    ex("15","Glute Bridge Hold",1,"0:30",15,"Hips level, breathe"),
+    ex("16","Kneeling Hip Flexor Stretch",1,"1:00",15,"Switch sides, pad under the knee, stay tall"),
+    ex("17","Legs-Up Breathing",1,"1:30",15,"On your back, calves on a chair, breathe slowly")
   ] }
 };
 
@@ -1355,42 +1299,23 @@ var currentWeek = loadWeek();
 var viewWeek = null;
 
 /* Old A/B/C entries stay defined so saved history still opens */
-var EXTRA = [
-  { A: ["DB Lateral Raise","12","Stop at shoulder height"], B: ["DB Hip Thrust","12","Upper back on the bench, squeeze at the top"], C: ["Rope Pushdown","12","Elbows stay at your sides"] },
-  { A: ["Rope Pushdown","12","Elbows stay at your sides"], B: ["Leg Curl","12","Slow return"], C: ["Cable Pallof Press","10 ea","Resist the twist"] },
-  { A: ["Leg Curl","10","Slow return"], B: ["DB Lateral Raise","12","Stop at shoulder height"], C: ["Dead Bug","10 ea","Low back pressed to floor"] }
-];
-function workSecs(r) { if (/s/.test(r)) return /ea/.test(r) ? 60 : 40; return /ea/.test(r) ? 75 : 45; }
-/* Fills each lift to about 37 minutes: estimate the lifting, then row for the rest (up to 10 min) */
-function fillSession(list) {
-  var secs = list.reduce(function(t, e) { return t + e.s * (workSecs(e.r) + e.rest) + 60; }, 0);
-  var mins = Math.min(10, Math.round(37 - secs / 60));
-  if (mins < 3) return;
-  list.push(ex("D1", "Rower Finisher", 1, mins + ":00", 0, "Steady pace, you can still talk in short sentences"));
-}
 /* ---- Modified days: hotel gym, room only, short ---- */
-var HOTEL_WARMUP = ["3 min easy on the treadmill or bike","World\u2019s greatest stretch, 3 per side","Arm circles, 15 each way","10 bodyweight squats and 10 glute bridges","1\u20132 light warm-up sets of your first pair"];
-var ROOM_WARMUP = ["3 min march in place or walk the hall","World\u2019s greatest stretch, 3 per side","Arm circles, 15 each way","10 easy squats and 10 glute bridges"];
-var TRAVEL_STRETCH = ["Kneeling hip flexor stretch, 1 min per side","Hamstring stretch, 45s per side","Standing calf stretch, 45s per side","Doorway chest stretch, 1 min","Child\u2019s pose, 1 min","Figure 4 stretch, 45s per side"];
-/* [name, reps, cue] in order A1 A2 B1 B2 C1 C2 */
+var ROOM_WARMUP = ["3 min easy walk in the hall"].concat(LIFT_WARMUP.slice(1));
+/* [name, reps, cue] in order A1 A2 B1 B2 C1. Pack a light band. */
 var HOTEL = {
-  A: [["Goblet Squat","10","Sit between heels"],["DB Bench Press","10","Or push-ups if there is no bench"],["One-Arm DB Row","10 ea","Hand on bench, elbow to hip"],["DB Romanian Deadlift","12","Push hips back, flat back"],["Dead Bug","8 ea","Low back pressed to floor"],["DB Lateral Raise","12","Stop at shoulder height"]],
-  B: [["DB Reverse Lunge","8 ea","Step back, front heel down"],["DB Shoulder Press","10","Ribs down"],["Chest-Supported DB Row","12","Lie face down on an incline bench"],["DB Curl","12","Elbows stay at your sides"],["Side Plank","20s ea","Straight line"],["DB Hip Thrust","12","Squeeze at the top"]],
-  C: [["DB Romanian Deadlift","10","DBs close to legs"],["Incline DB Press","10","Elbows at 45 degrees"],["DB Split Squat","8 ea","Hold something if needed"],["DB Rear Delt Fly","12","Hinge forward, light"],["Suitcase Carry","30s ea","One DB, no leaning"],["DB Overhead Triceps Extension","12","Elbows in"]]
+  A: [["Sit-to-Stand","10","Bench behind you, no weight"],["Machine Chest Press","12","Light, back on the pad. Or incline push-ups"],["Glute Bridge","12","No weight, hips level"],["Band Pull-Apart","15","Light band, chest height"],["Dead Bug Heel Taps","6 ea","Back stays still"]],
+  B: [["Low Step-Up","8 ea","Low step, hold support, no weight"],["Lat Pulldown (light)","12","Sit tall. Or band pull-aparts"],["Side-Lying Leg Raise","10 ea","Hips stacked, small and slow"],["Seated DB Curl (light)","12","Back on the pad"],["Bird Dog","6 ea","Back flat and still"]],
+  C: [["Wall-Supported Partial Squat","8","Bend only a little, hold 3 seconds"],["Incline Push-Up","8\u201312","Hands on a bench, body straight"],["Standing Hip Extension","10 ea","Hold support, no back arch"],["Rope Pushdown (light)","12","Or use your band"],["Side Plank (knees)","15s ea","Straight line"]]
 };
 var ROOM = {
-  A: [["Bodyweight Squat","15","3s down, 1s pause"],["Push-Up","8\u201312","Hands on the desk if needed"],["Prone W Raise","12","Face down, squeeze shoulder blades"],["Glute Bridge","15","2s hold at the top"],["Dead Bug","8 ea","Low back pressed to floor"],["Plank","30s","Squeeze glutes"]],
-  B: [["Reverse Lunge","10 ea","Hold the wall if needed"],["Pike Push-Up","6\u20138","Hips high, head toward floor"],["Prone Y Raise","10","Thumbs up"],["Single-Leg Glute Bridge","10 ea","Hips level"],["Side Plank","20s ea","Straight line"],["Calf Raise","15","Slow down"]],
-  C: [["Single-Leg RDL","8 ea","Hips square, reach long"],["Push-Up","8\u201312","Full range"],["Split Squat","8 ea","Back knee toward floor"],["Superman","12","Lift chest and thighs"],["Bird Dog","8 ea","Do not rotate"],["Wall Sit","30s","Thighs near level"]]
+  A: [["Sit-to-Stand","10","Chair behind you"],["Incline Push-Up","8\u201312","Hands on the desk, body straight"],["Glute Bridge","12","Hips level"],["Band Pull-Apart","15","Light band, chest height"],["Dead Bug Heel Taps","6 ea","Back stays still"]],
+  B: [["Calf Raise","12","Hold support, slow down"],["Band Pull-Apart","15","Light band, chest height"],["Side-Lying Leg Raise","10 ea","Hips stacked, small and slow"],["Standing Band Curl","12","Elbows at your sides"],["Bird Dog","6 ea","Back flat and still"]],
+  C: [["Wall-Supported Partial Squat","8","Bend only a little, hold 3 seconds"],["Incline Push-Up","8\u201312","Hands on the desk, body straight"],["Standing Hip Extension","10 ea","Hold support, no back arch"],["Shoulder Blade Squeeze","12","Hold 3 seconds"],["Side Plank (knees)","15s ea","Straight line"]]
 };
-function travelList(table, k, week, phase) {
-  return table[k].map(function(x, i) {
-    var tag = ["A1","A2","B1","B2","C1","C2"][i];
-    var reps = (table === HOTEL && phase > 0 && i < 2) ? x[1].replace("10", "8") : x[1];
-    return ex(tag, x[0], i < 2 ? MAIN_SETS[week-1] : OTHER_SETS[week-1], reps, i < 2 ? 60 : 45, x[2]);
-  });
+function travelList(table, k) {
+  return table[k].map(function(x, i) { return ex(["A1","A2","B1","B2","C1"][i], x[0], SETS, x[1], 30, x[2]); });
 }
-function addVariants(key, base, k, week, phase) {
+function addVariants(key, base, k) {
   function make(suffix, label, props) {
     var w = {}; for (var p in base) w[p] = base[p];
     for (var q in props) w[q] = props[q];
@@ -1398,14 +1323,13 @@ function addVariants(key, base, k, week, phase) {
     WORKOUTS[key + suffix] = w;
   }
   if (base.pt) { make('-s', 'Short', { exs: base.exs.slice(0, 8) }); return; }
-  var walk = ex("D1", "Cardio Finisher", 1, "8:00", 0, "Treadmill, bike or a brisk walk at a talking pace");
-  make('-h', 'Hotel gym', { exs: travelList(HOTEL, k, week, phase).concat([walk]), warmup: HOTEL_WARMUP, stretch: TRAVEL_STRETCH });
-  make('-r', 'Room only', { exs: travelList(ROOM, k, week, phase).concat([walk]), warmup: ROOM_WARMUP, stretch: TRAVEL_STRETCH });
-  make('-s', 'Short', { exs: base.exs.slice(0, 4).map(function(e) {
+  make('-h', 'Hotel gym', { exs: travelList(HOTEL, k) });
+  make('-r', 'Room only', { exs: travelList(ROOM, k), warmup: ROOM_WARMUP });
+  make('-s', 'Short', { exs: base.exs.slice(0, 3).map(function(e) {
     var c = {}; for (var p in e) c[p] = e[p];
     c.s = 2; c.alts = e.alts.map(function(a) { var d = {}; for (var q in a) d[q] = a[q]; d.s = 2; return d; });
     return c;
-  }), mins: 5, smins: 5, warmup: LIFT_WARMUP.slice(0, 1).concat(LIFT_WARMUP.slice(-1)), stretch: LIFT_STRETCH.slice(0, 3) });
+  }), mins: 4, smins: 4, warmup: LIFT_WARMUP.slice(0, 1).concat(LIFT_WARMUP.slice(-1)), stretch: LIFT_STRETCH.slice(0, 3) });
 }
 function buildProgram(week) {
   currentWeek = week;
@@ -1414,28 +1338,11 @@ function buildProgram(week) {
     var o = WORKOUTS[k];
     if (o && !o.warmup) { o.warmup = LIFT_WARMUP; o.stretch = LIFT_STRETCH; o.mins = 10; }
   });
-  var p = phaseOf(week);
-  function dayLists(i) {
-    var d = lifts(i);
-    LIFT_META.forEach(function(m) {
-      var x = EXTRA[i][m.k];
-      d[m.k].push(ex("C2", x[0], 2, x[1], 45, x[2]));
-      d[m.k].forEach(function(e) {
-        var n = e.tag.charAt(0) === "A" ? MAIN_SETS[week-1] : OTHER_SETS[week-1];
-        e.s = n;
-        (e.alts || []).forEach(function(a) { a.s = n; });
-      });
-      fillSession(d[m.k]);
-    });
-    return d;
-  }
-  var days = dayLists(p);
   LIFT_META.forEach(function(m) {
-    var list = days[m.k];
     /* key includes the phase so history shows what was really done */
     for (var i = 0; i < 3; i++) {
-      WORKOUTS["G" + (i+1) + m.k] = { name: m.name, sub: m.sub, dow: m.dow, focus: PHASES[i].name, exs: i === p ? list : dayLists(i)[m.k], warmup: LIFT_WARMUP, stretch: LIFT_STRETCH, mins: 10 };
-      addVariants("G" + (i+1) + m.k, WORKOUTS["G" + (i+1) + m.k], m.k, week, i);
+      WORKOUTS["G" + (i+1) + m.k] = { name: m.name, sub: m.sub, dow: m.dow, focus: PHASES[i].name, exs: lifts()[m.k], warmup: LIFT_WARMUP, stretch: LIFT_STRETCH, mins: 5, smins: 5 };
+      addVariants("G" + (i+1) + m.k, WORKOUTS["G" + (i+1) + m.k], m.k);
     }
   });
   Object.keys(PT).forEach(function(k) {
@@ -1464,51 +1371,12 @@ function setWeek(n) {
 /* ========================================
    WARMUP / STRETCH TIMERS
    ======================================== */
-var VIDEOS = {
-  warm: [
-    ["ckC0h2AzjLM", "Ash\u2019s Yoga for Runners, Day 1", 15],
-    ["iYiWk5GdwQo", "Ash\u2019s Yoga for Runners, Day 2", 11],
-    ["3rtF9LxL90E", "Ash\u2019s Yoga for Runners, Day 3", 14],
-    ["Dz_JBpvUfk8", "Ash\u2019s Yoga for Runners, Day 4", 12],
-    ["yJqjNhPyVNE", "Ash\u2019s Yoga for Runners, Day 5", 11],
-    ["nMOTa4M4LNc", "Ash\u2019s Yoga for Runners, Day 6", 12],
-    ["9k7uRsWbZK8", "Ash\u2019s Yoga for Runners, Day 7", 12],
-    ["In_u6433VcI", "Ash\u2019s Yoga for Runners, Day 8", 12],
-    ["y0am-SEU0Ho", "Ash\u2019s Yoga for Runners, Day 9", 13],
-    ["u5254tLlNzo", "Ash\u2019s Yoga for Runners, Day 10", 13]
-  ],
-  stretch: [
-    ["j9MOhBDIhuE", "Hips and low back mobility (Kaleigh Cohen)", 9],
-    ["IjH_8pdybfs", "Post-workout stretch (Kaleigh Cohen)", 12],
-    ["72MQmD8Z9Zw", "Everyday stretch (Pamela Reif)", 8],
-    ["zpRoJ_V0r7w", "Hip, leg and butt mobility (Pamela Reif)", 6],
-    ["itJE4neqDJw", "Daily full-body stretch (MadFit)", 14],
-    ["TvVTgTxh_dg", "Post-workout stretch, longer (Kaleigh Cohen)", 14]
-  ],
-  rest: [
-    ["HxZ6Xz73nGA", "Freedom Flow (Yoga With Adriene)", 18],
-    ["cBPP_izKKSs", "Detox yoga flow (Yoga With Adriene)", 21],
-    ["GwSbLuAoOyw", "Yoga for the spine (Yoga With Adriene)", 29],
-    ["bQWwWaWXPS0", "Yoga for writers (Yoga With Adriene)", 29],
-    ["RHFtS0m8F_A", "Full-body stretch (Kaleigh Cohen)", 15],
-    ["oN1EmKYwzBc", "Back, hips and glutes stretch (Kaleigh Cohen)", 18],
-    ["Yzm3fA2HhkQ", "Yoga for flexibility (Yoga With Adriene)", 16],
-    ["pliP1-KC8CY", "Back and hips stretch (FLEXFORM by Shan)", 24],
-    ["aA9EI3NKUS4", "Find your flexibility (Yoga With Adriene)", 25]
-  ]
-};
-function videoLinks(list) {
-  return list.map(function(v) {
-    return '<a class="video-link" href="https://youtu.be/' + v[0] + '" target="_blank" rel="noopener">\u25B6 ' + v[1] + ' \u2022 ' + v[2] + ' min</a>';
-  }).join('');
-}
-function blockCard(title, id, mins, items, videos) {
+function blockCard(title, id, mins, items) {
   var h = '<div class="warmup-card"><div class="warmup-header"><div class="warmup-label">' + title + ' \u2022 ' + mins + ' min</div>';
   h += '<button class="warmup-timer-btn" id="' + id + '" onclick="blockTimer(\'' + id + '\',' + (mins*60) + ')">Start ' + fmt(mins*60) + '</button></div>';
   h += '<ul class="block-list">';
   items.forEach(function(t) { h += '<li>' + t + '</li>'; });
   h += '</ul>';
-  if (videos) h += '<details class="video-list"><summary>Follow-along videos</summary>' + videoLinks(videos) + '</details>';
   return h;
 }
 function blockTimer(id, total) {
@@ -1625,6 +1493,7 @@ function saveDraft(dayKey) {
   var w = WORKOUTS[dayKey];
   var draft = {
     dayKey: dayKey,
+    plan: PLAN_ID,
     week: currentWeek,
     weights: {},
     checks: {},
@@ -1704,6 +1573,49 @@ function restoreDraft(draft, dayKey) {
   });
 }
 
+/* A workout left open under the earlier plan has different exercises in the same places. Anything
+   entered in it moves to History under the names it was logged with, then the draft is closed. */
+var PLAN_ID = 2;
+var EARLIER_NAMES = {
+  G1A: ["Goblet Squat","Machine Chest Press","Seated Cable Row","Leg Curl","Dead Bug","DB Lateral Raise","Rower Finisher"],
+  G1B: ["Stair Step-Up","Half-Kneeling DB Press","Lat Pulldown","EZ Bar Curl","Side Plank (knees)","DB Hip Thrust","Rower Finisher"],
+  G1C: ["DB Deadlift (from blocks)","DB Bench Press","Leg Extension","Rope Face Pull","Suitcase Carry","Rope Pushdown","Rower Finisher"],
+  P1: ["Crescent Lunge","Flamingo with Table","Forward Step-Down","Hip Hinge with Towel Pull","Quad Stretch","Single-Leg Calf Raise","Right Standing Calf Stretch","Left Standing Calf Stretch","Supported Foot-Elevated Split Squat","Right Banded Ankle Dorsiflexion","Right Banded Ankle Eversion","Right Banded Ankle Inversion","Seated Child\u2019s Pose","Banded Bridge","Banded Clamshell","Figure 4 Stretch"],
+  P2: ["Cat Cow","Forward Step-Down","Hip Hinge with Towel Pull","Single-Leg Calf Raise","Single-Leg Chair Squat","Right Standing Calf Stretch","Left Standing Calf Stretch","Standing Groin Stretch","Standing Side Bend with Reach","Right Banded Ankle Dorsiflexion","Right Banded Ankle Eversion","Right Banded Ankle Inversion","Banded Bridge","Plank","Elevated Down Dog","Knee Rocking"],
+  P3: ["Crescent Lunge","Flamingo with Table","Forward Step-Up","Single-Leg Calf Raise","Single-Leg Chair Squat","Right Single-Leg RDL","Left Single-Leg RDL","Right Standing Calf Stretch","Left Standing Calf Stretch","Wall Back Extension","Right Banded Ankle Dorsiflexion","Right Banded Ankle Eversion","Right Banded Ankle Inversion","Banded Bridge","Bridge Curl","Kneeling Hip Flexor Stretch","Knee Hug"]
+};
+function closeEarlierDraft() {
+  var d = loadDraft();
+  if (!d || d.plan || !/^[GP]\d/.test(d.dayKey || '')) return;
+  var c = loadCustom()[d.dayKey] || {}, sets = {};
+  var names = (EARLIER_NAMES[d.dayKey.replace(/-s$/, '')] || []).filter(function(n) { return (c.removed || []).indexOf(n) < 0; })
+    .map(function(n) { return c.edits && c.edits[n] && c.edits[n].n || n; });
+  function note(id, v) {
+    var m = /^c[wd]-(\d+)-(\d+)$/.exec(id);
+    if (!m || !v) return;
+    var i = +m[1], x = +m[2];
+    sets[i] = sets[i] || [];
+    while (sets[i].length <= x) sets[i].push({ weight: '' });
+    if (v !== true) sets[i][x].weight = v;
+  }
+  Object.keys(d.weights || {}).forEach(function(id) { note(id, d.weights[id]); });
+  Object.keys(d.checks || {}).forEach(function(id) { note(id, d.checks[id]); });
+  var idx = Object.keys(sets), when = d.sessionStart || d.savedAt || Date.now();
+  if (idx.length || d.notes) {
+    var hist = loadHistory();
+    if (!hist.some(function(e) { return e.timestamp === when; })) {
+      hist.push({ day: d.dayKey, week: d.week, date: dateStr(new Date(when)), warmup: d.warmupDesc || '', notes: ((d.notes || '') + ' (saved unfinished)').trim(), timestamp: when,
+        data: idx.map(function(i) {
+          var swapped = (d.activeSwaps || {})[d.dayKey + '-' + i] !== undefined;
+          return { exercise: (names[i] || 'Exercise ' + (+i + 1)) + (swapped ? ' (swapped)' : ''), sets: sets[i] };
+        }) });
+      hist.sort(function(a, b) { return (a.timestamp || 0) - (b.timestamp || 0); });
+      saveHistory(hist);
+    }
+  }
+  clearDraft();
+}
+
 /* ========================================
    HOME VIEW
    ======================================== */
@@ -1718,6 +1630,7 @@ function showHome() {
 }
 
 function renderHome() {
+  closeEarlierDraft(); /* also catches one that arrives by sync */
   var h = '';
 
   // Header
@@ -1784,7 +1697,7 @@ function todayCard(draft) {
   var resume = draft && WORKOUTS[draft.dayKey];
   if (resume) { k = draft.dayKey; week = draft.week || week; }
   var head = '<div class="today"><div class="today-kicker">';
-  if (!k) return head + 'Today \u2022 ' + dow + '</div><div class="today-name">Rest day</div><div class="today-sub">Walk, or pick a yoga video below.</div></div>';
+  if (!k) return head + 'Today \u2022 ' + dow + '</div><div class="today-name">Rest day</div><div class="today-sub">An easy walk, if you feel like it.</div></div>';
   buildProgram(week);
   if (!resume && tripOn(iso(now)) && !WORKOUTS[k].pt) k += '-h';
   var w = WORKOUTS[k], today = dateStr(now);
@@ -1845,7 +1758,7 @@ function dayDetail(id) {
   var p = planOn(fromIso(id)), trip = tripOn(id);
   var h = '<div class="today"><div class="today-kicker">' + shortDate(id) + (p ? ' \u2022 Week ' + p.week : '') + (trip ? ' \u2022 ' + esc(trip.name) : '') + '</div>';
   if (!p) return h + '<div class="today-name">Outside the plan</div></div>';
-  if (!p.key) return h + '<div class="today-name">Rest day</div><div class="today-sub">Walk, or a yoga video from the Workouts tab.</div></div>';
+  if (!p.key) return h + '<div class="today-name">Rest day</div><div class="today-sub">An easy walk, if you feel like it.</div></div>';
   buildProgram(p.week);
   var w = WORKOUTS[p.key], versions = w.pt ? ['', '-s'] : ['', '-s', '-h', '-r'];
   var best = trip && !w.pt ? '-h' : '';
@@ -2054,7 +1967,7 @@ function renderWorkoutTab() {
   h += '<div class="section-bar"><div class="section-text">' + WEEKS[currentWeek-1] + '</div><div class="section-text" style="font-size:12px">' + p.effort + '</div></div>';
 
   var keys = weekKeys();
-  [["Lift days", keys.lift], ["PT days (20\u201325 min)", keys.pt]].forEach(function(group) {
+  [["Lift days (20\u201330 min)", keys.lift], ["PT days (20\u201325 min)", keys.pt]].forEach(function(group) {
     h += '<div class="grid-label">' + group[0] + '</div><div class="day-grid">';
     group[1].forEach(function(k) {
       var w = WORKOUTS[k];
@@ -2074,7 +1987,6 @@ function renderWorkoutTab() {
     h += '</div>';
   });
 
-  h += '<div class="card" style="margin-bottom:16px"><div class="card-title">Rest Day Yoga</div>' + videoLinks(VIDEOS.rest) + '</div>';
   h += '<div class="card" style="margin-bottom:16px"><div class="card-title">12 Weeks</div>';
   WEEKS.forEach(function(note, i) {
     h += '<div class="wk-row"><span class="wk-badge">' + (i+1) + '</span><div class="wk-note">' + note + '</div></div>';
@@ -2083,9 +1995,13 @@ function renderWorkoutTab() {
   return h;
 }
 
+/* Workouts saved before the low-impact plan keep the title they had */
+var EARLIER_SUBS = { A: "Squat + Push", B: "Single Leg + Overhead", C: "Hinge + Pull" };
 function entryTitle(entry) {
-  var w = WORKOUTS[entry.day];
-  return w ? w.name + ' \u2014 ' + w.sub : 'Workout';
+  var w = WORKOUTS[entry.day], m = /^G\d([ABC])/.exec(entry.day || '');
+  if (!w) return 'Workout';
+  var sub = entry.plan || !m ? w.sub : w.sub.replace(LIFT_META['ABC'.indexOf(m[1])].sub, EARLIER_SUBS[m[1]]);
+  return w.name + ' \u2014 ' + sub;
 }
 function renderHistoryTab() {
   var hist = loadHistory();
@@ -2329,7 +2245,7 @@ function startWorkout(key) {
   h += '<div class="week-row"><button class="print-btn" onclick="printSheets([\'' + key + '\'], activeSwaps)">Print this workout</button></div>';
 
   // Warmup
-  if (!w.pt) h += blockCard('Warmup', 'wu-timer', w.mins, w.warmup, VIDEOS.warm);
+  if (!w.pt) h += blockCard('Warmup', 'wu-timer', w.mins, w.warmup);
   if (!w.pt) h += '<input class="warmup-input" id="warmup-desc" aria-label="Warmup notes" placeholder="Warmup notes"></div>';
 
   // Exercises
@@ -2413,7 +2329,7 @@ function startWorkout(key) {
   }
 
   // Cooldown
-  if (!w.pt) h += '<div style="margin-top:18px">' + blockCard('Stretch', 'cd-timer', w.smins || 10, w.stretch, VIDEOS.stretch) + '</div></div>';
+  if (!w.pt) h += '<div style="margin-top:18px">' + blockCard('Stretch', 'cd-timer', w.smins || 10, w.stretch) + '</div></div>';
 
   // Notes
   h += '<div class="notes-section">';
@@ -2430,7 +2346,7 @@ function startWorkout(key) {
   // Progression reference
   h += '<div class="prog-box">';
   h += '<div class="prog-title">Progression</div>';
-  h += '<div class="prog-text">Add weight when every set is done with good reps left. <strong>Barbell or stack:</strong> +5 lbs. <strong>Dumbbells:</strong> next pair up. <strong>Missed twice?</strong> Drop 10% and rebuild.</div>';
+  h += '<div class="prog-text">No added weight for the first 30 days. At the check-in on Jan 30, decide whether to ease off, stay here or add a little.</div>';
   h += '</div>';
 
   document.getElementById('app').innerHTML = h;
@@ -2567,6 +2483,7 @@ function saveWorkout(dayKey) {
 
   var entry = {
     day: dayKey,
+    plan: PLAN_ID,
     week: currentWeek,
     date: dateStr(new Date()),
     duration: fmtElapsed(elapsed),

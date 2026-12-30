@@ -13,7 +13,7 @@ A Progressive Web App (PWA) for tracking strength training workouts in the garag
 
 ## Features
 
-- **12-Week Garage Plan** - 3 lift days (10 min warmup, lifts, 10 min stretch) and 3 short PT days per week
+- **12-Week Garage Plan** - low-impact, 20 to 30 minutes a day: 3 light strength days (5 min warmup, light moves, 5 min stretch) and 3 short PT days per week, with a 30-day check-in
 - **Printable Sheets** - Print one workout or the whole week, one page per day
 - **Today** - One button starts or resumes the day's workout, using the plan's real dates (Dec 28, 2026 to Mar 21, 2027)
 - **Calendar** - Every day of the 12 weeks, with Full, Short, Hotel gym and Room only versions
@@ -63,6 +63,5 @@ All workout data is stored in the browser's `localStorage` under the key `bgym_h
 
 ## Progression Rules
 
-- **Barbell lifts:** +5 lbs when all sets are completed with good form
-- **Dumbbell lifts:** +2.5-5 lbs per hand
-- **Failed twice?** Drop 10% and rebuild
+- **First 30 days:** no added weight
+- **At the check-in (Jan 30):** ease off, stay at the same level or add a little
