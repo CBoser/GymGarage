@@ -1,4 +1,4 @@
-var CACHE_NAME = 'boser-gym-v23';
+var CACHE_NAME = 'boser-gym-v24';
 var urlsToCache = [
   './index.html',
   './diet.js',
