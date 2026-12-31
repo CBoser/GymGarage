@@ -28,6 +28,7 @@ A Progressive Web App (PWA) for tracking strength training workouts in the garag
 - **Session Timer** - Global elapsed time for the entire workout
 - **Workout History** - All saved sessions stored locally on device
 - **Program Reference** - Full exercise details, form cues, and progression rules
+- **Paper Sheets** - In the Sync tab, add photos of filled-in printed sheets. The app reads the marked boxes on the device, you check each page, and it is added to History. Photos are never uploaded or kept
 - **Sync Between Devices** - Export/import workout data between phone and iPad
 - **Offline Support** - Works without internet via Service Worker caching
 

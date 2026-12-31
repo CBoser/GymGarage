@@ -476,6 +476,31 @@ body {
 }
 .hist-del:active { color: red; }
 
+/* ======= PAPER SHEETS ======= */
+#paper-sheets { border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.ps-card { text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; max-width: 640px; margin: 0 auto; }
+.ps-count { font-size: 13px; color: var(--muted); font-weight: 600; }
+.ps-title { font-size: 18px; font-weight: 800; margin: 2px 0 8px; }
+.ps-ask, .ps-fail { font-size: 14px; border-radius: 10px; padding: 10px 12px; margin: 8px auto; max-width: 640px; text-align: left; line-height: 1.45; }
+.ps-ask { background: #fef3c7; border: 1px solid #b45309; }
+.ps-fail { background: #fef2f2; border: 1px solid #b91c1c; }
+.ps-view { margin: 8px 0; font-size: 14px; }
+.ps-view summary { cursor: pointer; padding: 8px 0; font-weight: 700; color: var(--accent); }
+.ps-view img { width: 100%; border: 1px solid var(--border); border-radius: 8px; }
+.ps-row { padding: 10px 0; border-top: 1px solid var(--border); }
+.ps-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+.ps-label small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.ps-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ps-chip { min-width: 44px; min-height: 44px; padding: 8px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--card); color: var(--dark); font-family: var(--font); font-size: 14px; font-weight: 600; cursor: pointer; }
+.ps-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ps-chip.ask, .ps-row input.ask { border-color: #b45309; box-shadow: 0 0 0 3px #fcd34d; }
+.ps-row input, .ps-row textarea { font-family: var(--font); font-size: 16px; padding: 10px; border: 2px solid var(--border); border-radius: 10px; background: #fff; color: var(--dark); }
+.ps-row textarea { width: 100%; min-height: 72px; margin-top: 6px; }
+.ps-wt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+.ps-wt input { width: 96px; }
+.ps-cut { display: block; max-width: 100%; border: 1px solid var(--border); border-radius: 6px; margin: 6px 0; }
+.ps-card .sync-btns { margin: 16px 0 4px; }
+
 /* ======= SYNC / DATA TRANSFER ======= */
 .sync-section {
   text-align: center;
@@ -1072,8 +1097,10 @@ body {
 <div class="app" id="app"></div>
 <div id="print-area"></div>
 
-<script src="sync.js?v=22"></script>
-<script src="diet.js?v=22"></script>
+<script src="sync.js?v=23"></script>
+<script src="diet.js?v=23"></script>
+<script src="scan.js?v=23"></script>
+<script src="sheets.js?v=23"></script>
 <script>
 /* ========================================
    DATA
@@ -1190,7 +1217,7 @@ function lifts() {
   function row(t, r, n, cue, alts) { return ex(t, n, SETS, r, 30, cue, alts); }
   return {
     A: [
-      row("A1","10","Sit-to-Stand","Bench behind you, no weight, chest tall",[["Wall-Supported Partial Squat","8","Back on the wall, bend only a little"]]),
+      row("A1","10","Sit-to-Stand","Bench behind you, no weight, chest tall",[["Wall-Supported Partial Squat","8","Back on the wall, bend only a little"],["Mini Squat","10","No weight, hold support, bend only a little"]]),
       row("A2","12","Machine Chest Press","Light stack, back stays on the pad",[["Incline Push-Up","8\u201312","Hands on the bench or bar, body straight"]]),
       row("B1","12","Glute Bridge","No weight, lift only until hips are level",[["Banded Clamshell","12 ea","Hips stacked and still"]]),
       row("B2","15","Band Pull-Apart","Light band, chest height",[["Shoulder Blade Squeeze","12","Hold 3 seconds, no band needed"]]),
@@ -1204,7 +1231,7 @@ function lifts() {
       row("C1","6 ea","Standing Bird Dog","Hands on the bench, lift one leg a little",[["Heel Slides","8 ea","On your back, slide one heel at a time"]])
     ],
     C: [
-      row("A1","8","Wall-Supported Partial Squat","Back on the wall, bend only a little, hold 3 seconds",[["Sit-to-Stand","10","Bench behind you, no weight"]]),
+      row("A1","8","Wall-Supported Partial Squat","Back on the wall, bend only a little, hold 3 seconds",[["Sit-to-Stand","10","Bench behind you, no weight"],["Mini Squat","10","No weight, hold support, bend only a little"]]),
       row("A2","8\u201312","Incline Push-Up","Hands on the bench or bar, body straight",[["Machine Chest Press","12","Light stack, back stays on the pad"]]),
       row("B1","10 ea","Standing Hip Extension","Hold support, small move, no back arch",[["Glute Bridge","12","No weight, lift only until hips are level"]]),
       row("B2","12","Rope Pushdown (light)","Stand tall, elbows at your sides",[["Band Pushdown","12","Elbows at your sides"]]),
@@ -1230,34 +1257,34 @@ var LIFT_STRETCH = [
   "Figure 4 stretch on your back, 45s per side, foot stays on the floor",
   "Bent-knee calf stretch, 30s per side, small and easy",
   "Doorway chest stretch, 1 min",
-  "Lower body nerve glide, the way you were shown. Small and easy, stop if it feels worse"
+  "Lower body nerve glide, 6 each side, about 1 min. On your back, other foot flat, both hands behind one thigh: straighten that knee toward the ceiling, then bend it. Small and easy, stop if it feels worse"
 ];
 
 var PT = {
   P1: { name: "PT 1", sub: "Balance + Ankles", dow: "Mon", exs: [
-    ex("1","Kneeling Hip Flexor Stretch",1,"2:00",15,"Switch sides, pad under the knee, stay tall"),
+    ex("1","Kneeling Hip Flexor Stretch",1,"2:00",15,"Switch sides, pad under the knee, stay tall", [["Standing Hip Flexor Stretch","2:00","One foot back, hips tucked, stay tall, hold support, switch sides"]]),
     ex("2","Flamingo with Table",1,"2:15",15,"Switch legs, light fingertips"),
     ex("3","Forward Step-Down",1,"1:00",15,"Low step, hold support, tap the heel"),
-    ex("4","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall"),
+    ex("4","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall", [["Mini Squat","1:00","No weight, hold support, bend only a little"]]),
     ex("5","Quad Stretch",1,"1:00",15,"Hold support, switch sides"),
     ex("6","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
     ex("7","Right Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
     ex("8","Left Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
-    ex("9","Wall-Supported Partial Squat",1,"1:00",15,"Back on the wall, bend only a little"),
+    ex("9","Wall-Supported Partial Squat",1,"1:00",15,"Back on the wall, bend only a little", [["Mini Squat","1:00","No weight, hold support, bend only a little"]]),
     ex("10","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Sit in a chair, pull toes to shin"),
     ex("11","Right Banded Ankle Eversion",1,"0:45",15,"Sit in a chair, turn sole out"),
     ex("12","Right Banded Ankle Inversion",1,"0:45",15,"Sit in a chair, turn sole in"),
     ex("13","Legs-Up Breathing",1,"1:00",15,"On your back, calves on a chair, breathe slowly"),
     ex("14","Banded Bridge",1,"0:30",15,"Press knees out"),
     ex("15","Banded Clamshell",1,"3:15",15,"Switch sides, hips still"),
-    ex("16","Figure 4 Stretch",1,"1:15",15,"On your back, switch sides")
+    ex("16","Figure 4 Stretch",1,"1:15",15,"On your back, switch sides", [["Seated Glute Stretch","1:15","Ankle over the other knee, sit tall, no leaning forward, switch sides"]])
   ] },
   P2: { name: "PT 2", sub: "Mobility + Core", dow: "Wed", exs: [
     ex("1","Pelvic Tilt",1,"2:00",15,"On your back, small and slow"),
     ex("2","Forward Step-Down",1,"1:00",15,"Low step, hold support, tap the heel"),
-    ex("3","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall"),
+    ex("3","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall", [["Mini Squat","1:00","No weight, hold support, bend only a little"]]),
     ex("4","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
-    ex("5","Wall-Supported Partial Squat",1,"1:00",15,"Back on the wall, bend only a little"),
+    ex("5","Wall-Supported Partial Squat",1,"1:00",15,"Back on the wall, bend only a little", [["Mini Squat","1:00","No weight, hold support, bend only a little"]]),
     ex("6","Right Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
     ex("7","Left Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
     ex("8","Standing Groin Stretch",1,"1:00",15,"Switch sides, stay upright"),
@@ -1275,7 +1302,7 @@ var PT = {
     ex("2","Flamingo with Table",1,"2:15",15,"Switch legs, light fingertips"),
     ex("3","Forward Step-Up",1,"0:45",15,"Low step, hold support"),
     ex("4","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
-    ex("5","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall"),
+    ex("5","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall", [["Mini Squat","1:00","No weight, hold support, bend only a little"]]),
     ex("6","Right Side-Lying Leg Raise",1,"1:00",15,"Hips stacked, small and slow"),
     ex("7","Left Side-Lying Leg Raise",1,"1:00",15,"Hips stacked, small and slow"),
     ex("8","Right Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
@@ -1286,7 +1313,7 @@ var PT = {
     ex("13","Right Banded Ankle Inversion",1,"0:45",15,"Sit in a chair, turn sole in"),
     ex("14","Banded Bridge",1,"0:30",15,"Press knees out"),
     ex("15","Glute Bridge Hold",1,"0:30",15,"Hips level, breathe"),
-    ex("16","Kneeling Hip Flexor Stretch",1,"1:00",15,"Switch sides, pad under the knee, stay tall"),
+    ex("16","Kneeling Hip Flexor Stretch",1,"1:00",15,"Switch sides, pad under the knee, stay tall", [["Standing Hip Flexor Stretch","1:00","One foot back, hips tucked, stay tall, hold support, switch sides"]]),
     ex("17","Legs-Up Breathing",1,"1:30",15,"On your back, calves on a chair, breathe slowly")
   ] }
 };
@@ -2003,6 +2030,7 @@ function renderWorkoutTab() {
 var EARLIER_SUBS = { A: "Squat + Push", B: "Single Leg + Overhead", C: "Hinge + Pull" };
 function entryTitle(entry) {
   var w = WORKOUTS[entry.day], m = /^G\d([ABC])/.exec(entry.day || '');
+  if (entry.day === 'CHECK') return '30-day check-in';
   if (!w) return 'Workout';
   var sub = entry.plan || !m ? w.sub : w.sub.replace(LIFT_META['ABC'.indexOf(m[1])].sub, EARLIER_SUBS[m[1]]);
   return w.name + ' \u2014 ' + sub;
@@ -2064,7 +2092,7 @@ function renderProgramTab() {
 
 function renderSyncTab() {
   var hist = loadHistory();
-  var h = typeof syncCard === 'function' ? syncCard() : '';
+  var h = (typeof sheetCard === 'function' ? sheetCard() : '') + (typeof syncCard === 'function' ? syncCard() : '');
   h += '<div class="sync-section">';
   h += '<div class="sync-title">Manual Backup</div>';
   h += '<div class="sync-desc">Transfer your workout data between your phone and iPad.<br>You have <strong>' + hist.length + '</strong> workout' + (hist.length !== 1 ? 's' : '') + ' on this device.</div>';
