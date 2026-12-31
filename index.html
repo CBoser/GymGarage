@@ -1072,8 +1072,8 @@ body {
 <div class="app" id="app"></div>
 <div id="print-area"></div>
 
-<script src="sync.js?v=21"></script>
-<script src="diet.js?v=21"></script>
+<script src="sync.js?v=22"></script>
+<script src="diet.js?v=22"></script>
 <script>
 /* ========================================
    DATA
@@ -1241,8 +1241,8 @@ var PT = {
     ex("4","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall"),
     ex("5","Quad Stretch",1,"1:00",15,"Hold support, switch sides"),
     ex("6","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
-    ex("7","Right Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
-    ex("8","Left Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
+    ex("7","Right Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
+    ex("8","Left Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
     ex("9","Wall-Supported Partial Squat",1,"1:00",15,"Back on the wall, bend only a little"),
     ex("10","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Sit in a chair, pull toes to shin"),
     ex("11","Right Banded Ankle Eversion",1,"0:45",15,"Sit in a chair, turn sole out"),
@@ -1258,8 +1258,8 @@ var PT = {
     ex("3","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall"),
     ex("4","Single-Leg Calf Raise",1,"1:00",15,"Full height, slow down"),
     ex("5","Wall-Supported Partial Squat",1,"1:00",15,"Back on the wall, bend only a little"),
-    ex("6","Right Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
-    ex("7","Left Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
+    ex("6","Right Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
+    ex("7","Left Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
     ex("8","Standing Groin Stretch",1,"1:00",15,"Switch sides, stay upright"),
     ex("9","Standing Hip Abduction",1,"1:00",15,"Hold support, switch sides, no leaning"),
     ex("10","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Sit in a chair, pull toes to shin"),
@@ -1278,8 +1278,8 @@ var PT = {
     ex("5","Sit-to-Stand",1,"1:00",15,"Chair behind you, chest tall"),
     ex("6","Right Side-Lying Leg Raise",1,"1:00",15,"Hips stacked, small and slow"),
     ex("7","Left Side-Lying Leg Raise",1,"1:00",15,"Hips stacked, small and slow"),
-    ex("8","Right Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
-    ex("9","Left Standing Calf Stretch",1,"0:30",15,"Heel down, knee straight"),
+    ex("8","Right Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
+    ex("9","Left Bent-Knee Calf Stretch",1,"0:30",15,"Heel down, knee bent, small and easy"),
     ex("10","Shoulder Blade Squeeze",1,"0:30",15,"Stand tall against the wall"),
     ex("11","Right Banded Ankle Dorsiflexion",1,"1:00",15,"Sit in a chair, pull toes to shin"),
     ex("12","Right Banded Ankle Eversion",1,"0:45",15,"Sit in a chair, turn sole out"),
@@ -1796,6 +1796,8 @@ function loadCustom() {
 function saveCustom(c) { try { localStorage.setItem('bgym_custom', JSON.stringify(c)); } catch (e) {} }
 function canEdit(key) { return key.length > 1; }
 function cleanText(t, max) { return String(t || '').replace(/'/g, '\u2019').replace(/[<>&"\\]/g, '').trim().slice(0, max); }
+/* Moves that changed name keep any edit or removal saved under the old one */
+var RENAMED = { "Right Bent-Knee Calf Stretch": "Right Standing Calf Stretch", "Left Bent-Knee Calf Stretch": "Left Standing Calf Stretch" };
 function applyCustom() {
   var all = loadCustom();
   Object.keys(all).forEach(function(key) {
@@ -1803,12 +1805,13 @@ function applyCustom() {
     if (!w || !c || !canEdit(key)) return;
     var out = [];
     w.exs.forEach(function(e) {
-      if ((c.removed || []).indexOf(e.n) >= 0) return;
-      var ed = c.edits && c.edits[e.n];
+      var was = RENAMED[e.n];
+      if ((c.removed || []).some(function(n) { return n === e.n || n === was; })) return;
+      var ed = c.edits && (c.edits[e.n] || c.edits[was]);
       if (!ed) { out.push(e); return; }
       var o = {}; for (var p in e) o[p] = e[p];
       o.orig = e.n;
-      if (ed.n && ed.n !== e.n) { o.n = ed.n; o.cue = ed.cue || ''; o.alts = []; }
+      if (ed.n && ed.n !== e.n && ed.n !== was) { o.n = ed.n; o.cue = ed.cue || ''; o.alts = []; }
       if (ed.r) o.r = ed.r;
       if (ed.rest !== undefined) o.rest = ed.rest;
       if (ed.s) { o.s = ed.s; o.alts = o.alts.map(function(a) { var d = {}; for (var q in a) d[q] = a[q]; d.s = ed.s; return d; }); }
