@@ -969,6 +969,16 @@ body {
 .block-list { padding-left:18px; font-size:14px; line-height:1.7; margin-bottom:8px; }
 #print-area { display:none; }
 .today { background:var(--card, #fff); border:2px solid var(--accent); border-radius:18px; padding:18px; margin-bottom:18px; text-align:center; }
+  .coin-card { display:flex; align-items:center; gap:12px; background:var(--card, #fff); border:2px dashed var(--border); border-radius:14px; padding:10px 12px; margin-bottom:18px; }
+  .coin { flex:none; width:44px; height:44px; border:3px solid #A8780F; border-radius:50%; background:#FFD466; color:#4A3300; font-size:26px; line-height:38px; text-align:center; }
+  .coin.spin { animation:coinspin .9s ease-out; }
+  .coin.spin + .coin-text { animation:coinshow .9s; }
+  @keyframes coinspin { 0% { transform:translateY(0) rotateY(0); } 50% { transform:translateY(-26px) rotateY(900deg); } 100% { transform:translateY(0) rotateY(1800deg); } }
+  @keyframes coinshow { 0%, 85% { opacity:0; } 100% { opacity:1; } }
+  .coin-text { flex:1; font-size:14px; }
+  .coin-btns { display:flex; gap:6px; }
+  .coin-btns button { min-height:44px; min-width:44px; padding:8px 12px; font:inherit; font-size:14px; font-weight:700; color:#fff; background:var(--accent); border:0; border-radius:10px; cursor:pointer; }
+  .coin-btns .coin-hide { color:var(--dark); background:none; }
   .today-kicker { font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
   .today-name { font-size:30px; font-weight:800; margin-top:4px; }
   .today-sub { font-size:14px; color:var(--muted); margin-top:2px; }
@@ -1097,10 +1107,10 @@ body {
 <div class="app" id="app"></div>
 <div id="print-area"></div>
 
-<script src="sync.js?v=26"></script>
-<script src="diet.js?v=26"></script>
-<script src="scan.js?v=26"></script>
-<script src="sheets.js?v=26"></script>
+<script src="sync.js?v=27"></script>
+<script src="diet.js?v=27"></script>
+<script src="scan.js?v=27"></script>
+<script src="sheets.js?v=27"></script>
 <script>
 /* ========================================
    DATA
@@ -1722,6 +1732,40 @@ function lastWeights(name) {
   return '';
 }
 function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+/* Coin flip: a small surprise after a workout on the same days as the printed sheets */
+function coinLoad() { try { return JSON.parse(localStorage.getItem('bgym_coin') || '{}') || {}; } catch (e) { return {}; } }
+function coinSave(c) { try { localStorage.setItem('bgym_coin', JSON.stringify(c)); } catch (e) {} }
+function coinKey() {
+  var today = dateStr(new Date()), types = { P1: 1, A: 2, P2: 3, B: 4, P3: 5, C: 6 }, key = null;
+  loadHistory().forEach(function(e) {
+    if (e.date !== today || e.sheet) return;
+    var id = e.week + '-' + types[String(e.day).split('-')[0].replace(/^G\d/, '')];
+    if (id === '5-6') id = '5-7';
+    if (Sheets.COINS.indexOf(id) >= 0) key = id;
+  });
+  return key;
+}
+function coinCard() {
+  var key = coinKey(), c = coinLoad(); if (!key || c[key] === 'hide') return '';
+  return '<div class="coin-card" id="coin-card">' + coinInner(key, c[key], false) + '</div>';
+}
+function coinInner(key, side, spin) {
+  var face = side === 'tails' ? '\u2605' : '\u263A\uFE0E';
+  return '<div class="coin' + (spin ? ' spin' : '') + '" aria-hidden="true">' + face + '</div><div class="coin-text" role="status">' +
+    (side === 'heads' ? '<b>Heads!</b> Pick a reward from your list.' : side === 'tails' ? '<b>Tails.</b> Play a song you love anyway.' : '<b>You made it this far.</b> Flip for a reward?') + '</div><div class="coin-btns">' +
+    (side ? '' : '<button onclick="coinFlip(\'' + key + '\')">Flip</button>') + '<button class="coin-hide" onclick="coinHide(\'' + key + '\')">' + (side ? 'Done' : 'Skip') + '</button></div>';
+}
+function coinFlip(key) {
+  var c = coinLoad(), el = document.getElementById('coin-card'); if (c[key]) return;
+  c[key] = Math.random() < 0.5 ? 'heads' : 'tails'; coinSave(c);
+  if (!el) return;
+  el.innerHTML = coinInner(key, c[key], true);
+  var b = el.querySelector('button'); if (b) b.focus();
+}
+function coinHide(key) {
+  var c = coinLoad(), el = document.getElementById('coin-card'); c[key] = 'hide'; coinSave(c);
+  if (el) el.parentNode.removeChild(el);
+}
 function todayCard(draft) {
   var now = new Date(), dow = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][now.getDay()];
   var plan = planOn(now), week = plan ? plan.week : viewWeek, k = null;
@@ -1997,6 +2041,7 @@ function renderWorkoutTab() {
   var draft = loadDraft();
   var p = PHASES[phaseOf(currentWeek)];
   h += todayCard(draft);
+  h += coinCard();
   h += '<div class="week-row"><select aria-label="Week" onchange="setWeek(+this.value)">';
   for (var n = 1; n <= 12; n++) h += '<option value="' + n + '"' + (n === currentWeek ? ' selected' : '') + '>Week ' + n + ' \u2014 ' + PHASES[phaseOf(n)].name + '</option>';
   h += '</select><button class="print-btn" onclick="printWeek()">Print this week</button></div>';
@@ -2045,7 +2090,7 @@ function renderHistoryTab() {
   if (hist.length === 0) {
     return '<div class="hist-empty"><div class="hist-empty-icon">\uD83C\uDFCB\uFE0F</div><div class="hist-empty-text">No workouts saved yet.<br>Finish a workout to see it here.</div></div>';
   }
-  var h = '<div class="hist-grid-ipad">';
+  var h = coinCard() + '<div class="hist-grid-ipad">';
   for (var i = hist.length - 1; i >= 0; i--) {
     var entry = hist[i], notes = entry.notes || '';
     h += '<div class="hist-card"><button class="hist-open" onclick="editEntry(' + i + ')">';

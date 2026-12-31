@@ -62,6 +62,16 @@ var Sheets = (function() {
     return { marks: m, areas: a, rows: rows, end: end, foot: y };
   }
 
+  /* small printed extras on some sheets, week-type: ink inside one is print, not a note */
+  var EXTRA = {'1-5': 'br', '1-6': 'tr', '2-1': 'br', '2-3': 'bl', '2-6': 'br', '3-2': 'tr', '3-4': 'bl', '3-5': 'br', '4-2': 'br', '4-3': 'tr', '4-6': 'bl', '5-1': 'br', '5-3': 'tr', '5-4': 'br', '5-7': 'head', '6-1': 'br', '6-4': 'tr', '6-5': 'br', '7-2': 'br', '7-6': 'br', '8-1': 'tr', '8-3': 'bl', '8-5': 'br', '9-2': 'tr', '9-4': 'br', '9-6': 'bl', '10-1': 'br', '10-3': 'tr', '10-5': 'br', '11-2': 'br', '11-4': 'br', '11-6': 'tr', '12-1': 'bl', '12-4': 'br', '12-6': 'tr'}, EW = 190, EH = 46;
+  var COINS = ["1-6", "2-3", "3-5", "4-2", "5-4", "5-7", "6-1", "7-6", "8-3", "9-2", "10-5", "11-4", "12-6"]; /* sheets with a coin flip */
+  function extra(week, type) {
+    var s = EXTRA[week + '-' + type], n; if (!s) return null;
+    if (s === 'head') return { x: 440, y: 64, w: 112, h: 46 };
+    n = layout(type).areas.filter(function(a) { return a.id === 'notes'; })[0];
+    return { x: s === 'bl' ? n.x + 5 : n.x + n.w - EW - 5, y: s === 'tr' ? n.y + 5 : n.y + n.h - EH - 5, w: EW, h: EH };
+  }
+
   /* ---- geometry ---- */
   function homography(src, dst) { /* 4 point pairs, src -> dst */
     var A = [], i, j, k;
@@ -187,13 +197,14 @@ var Sheets = (function() {
     for (x = 0; x <= 10; x++) for (y = 0; y <= 10; y++) { var p = map(X + pad + (s - 2 * pad) * x / 10, Y + pad + (s - 2 * pad) * y / 10); ins += Math.min(1, at(im, p[0], p[1]) / white); n++; }
     return Math.max(0, 1 - ins / n);
   }
-  function readArea(im, map, a) {
+  function readArea(im, map, a, hole) {
     var v = [], i, j, nx = Math.round(a.w / 1.2), ny = Math.round((a.h - a.skip) / 1.2);
     for (i = 3; i < nx - 3; i++) for (j = 3; j < ny - 3; j++) { var p = map(a.x + i * 1.2, a.y + a.skip + j * 1.2); v.push(at(im, p[0], p[1])); }
     /* compare each point with its own neighbourhood so a shadow is not ink */
     var cols = nx - 6, rows = ny - 6, dark = 0;
     for (i = 0; i < cols; i++) for (j = 0; j < rows; j++) {
-      var me = v[i*rows+j], top = 0;
+      var me = v[i*rows+j], top = 0, px = a.x + (i + 3) * 1.2, py = a.y + a.skip + (j + 3) * 1.2;
+      if (hole && px > hole.x - 5 && px < hole.x + hole.w + 5 && py > hole.y - 5 && py < hole.y + hole.h + 5) continue;
       for (var q = -6; q <= 6; q += 3) { var a1 = i + q, b1 = j + q; if (a1 >= 0 && a1 < cols) top = Math.max(top, v[a1*rows+j]); if (b1 >= 0 && b1 < rows) top = Math.max(top, v[i*rows+b1]); }
       if (me < top * 0.72) dark++;
     }
@@ -202,12 +213,12 @@ var Sheets = (function() {
   var ON = 0.085, MAYBE = 0.045;
   function read(im) {
     var L = locate(im); if (!L.id) return { ok: false, found: L.found };
-    var lay = layout(L.id.type), marks = {}, areas = {}, unsure = [];
+    var lay = layout(L.id.type), hole = extra(L.id.week, L.id.type), marks = {}, areas = {}, unsure = [];
     lay.marks.forEach(function(m) { var v = readMark(im, L.map, m); marks[m.id] = v; if (v >= MAYBE && v < ON) unsure.push(m.id); });
-    lay.areas.forEach(function(a) { areas[a.id] = readArea(im, L.map, a) >= 14; });
+    lay.areas.forEach(function(a) { areas[a.id] = readArea(im, L.map, a, hole) >= 14; });
     return { ok: true, week: L.id.week, type: L.id.type, marks: marks, areas: areas, unsure: unsure, map: L.map, unit: L.unit, mids: L.mids, on: function(id) { return (marks[id] || 0) >= ON; } };
   }
   return { TYPES: TYPES, W: W, H: H, F: F, CORNERS: CORNERS, MIDS: MIDS, STRIP: STRIP, MINUTES: MINUTES, WEIGHTS: WEIGHTS, EFFORT: EFFORT, FEEL: FEEL, NEXT: NEXT, ON: ON, MAYBE: MAYBE,
-    encode: encode, decode: decode, layout: layout, fromRGBA: fromRGBA, at: at, read: read, homography: homography };
+    EXTRA: EXTRA, COINS: COINS, extra: extra, encode: encode, decode: decode, layout: layout, fromRGBA: fromRGBA, at: at, read: read, homography: homography };
 })();
 if (typeof module !== 'undefined') module.exports = Sheets;

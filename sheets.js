@@ -73,7 +73,7 @@ function sheetPage(im, r) {
     pg.wt[j] = sum ? String(sum) : '';
     if (r.areas['wt-' + j]) pg.check['wt-' + j] = true;
   });
-  lay.areas.forEach(function(a) { if (r.areas[a.id]) pg.cut[a.id] = sheetCut(im, r.map, a, a.w > 200 ? 1.7 : 2.6); });
+  lay.areas.forEach(function(a) { if (r.areas[a.id] || a.id === 'notes') pg.cut[a.id] = sheetCut(im, r.map, a, a.w > 200 ? 1.7 : 2.6); });
   pg.view = sheetCut(im, r.map, { x: 14, y: 14, w: Sheets.W - 28, h: Sheets.H - 28 }, 1.6);
   return pg;
 }
