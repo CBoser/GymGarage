@@ -1072,8 +1072,8 @@ body {
 <div class="app" id="app"></div>
 <div id="print-area"></div>
 
-<script src="sync.js?v=20"></script>
-<script src="diet.js?v=20"></script>
+<script src="sync.js?v=21"></script>
+<script src="diet.js?v=21"></script>
 <script>
 /* ========================================
    DATA
@@ -1201,14 +1201,14 @@ function lifts() {
       row("A2","12","Lat Pulldown (light)","Sit tall, bar to upper chest, no leaning back",[["Band Pull-Apart","15","Light band, chest height"]]),
       row("B1","10 ea","Side-Lying Leg Raise","Hips stacked, small and slow",[["Banded Clamshell","12 ea","Hips stacked and still"]]),
       row("B2","12","Seated DB Curl (light)","Back on the pad. Pick the dumbbells up off a bench, not the floor",[["Standing Band Curl","12","Elbows at your sides"]]),
-      row("C1","6 ea","Bird Dog","Reach long, back flat and still",[["Standing Bird Dog","6 ea","Hands on the bench, lift one leg a little"]])
+      row("C1","6 ea","Standing Bird Dog","Hands on the bench, lift one leg a little",[["Heel Slides","8 ea","On your back, slide one heel at a time"]])
     ],
     C: [
       row("A1","8","Wall-Supported Partial Squat","Back on the wall, bend only a little, hold 3 seconds",[["Sit-to-Stand","10","Bench behind you, no weight"]]),
       row("A2","8\u201312","Incline Push-Up","Hands on the bench or bar, body straight",[["Machine Chest Press","12","Light stack, back stays on the pad"]]),
       row("B1","10 ea","Standing Hip Extension","Hold support, small move, no back arch",[["Glute Bridge","12","No weight, lift only until hips are level"]]),
       row("B2","12","Rope Pushdown (light)","Stand tall, elbows at your sides",[["Band Pushdown","12","Elbows at your sides"]]),
-      row("C1","15s ea","Side Plank (knees)","Straight line from knees to head",[["Dead Bug Heel Taps","6 ea","Back stays still"]])
+      row("C1","8 ea","Heel Slides","On your back, slide one heel at a time",[["Dead Bug Heel Taps","6 ea","Back stays still"]])
     ]
   };
 }
@@ -1226,10 +1226,11 @@ var LIFT_WARMUP = [
   "One easy practice set of your first pair, no weight"
 ];
 var LIFT_STRETCH = [
-  "Kneeling hip flexor stretch, 45s per side, stay tall",
-  "Figure 4 stretch on your back, 45s per side",
-  "Standing calf stretch, 30s per side",
-  "Doorway chest stretch, 1 min"
+  "Kneeling hip flexor stretch, 45s per side, hips tucked, no back arch",
+  "Figure 4 stretch on your back, 45s per side, foot stays on the floor",
+  "Bent-knee calf stretch, 30s per side, small and easy",
+  "Doorway chest stretch, 1 min",
+  "Lower body nerve glide, the way you were shown. Small and easy, stop if it feels worse"
 ];
 
 var PT = {
@@ -1265,7 +1266,7 @@ var PT = {
     ex("11","Right Banded Ankle Eversion",1,"0:45",15,"Sit in a chair, turn sole out"),
     ex("12","Right Banded Ankle Inversion",1,"0:45",15,"Sit in a chair, turn sole in"),
     ex("13","Banded Bridge",1,"0:30",15,"Press knees out"),
-    ex("14","Bird Dog",1,"1:00",15,"Reach long, back flat and still"),
+    ex("14","Standing Bird Dog",1,"1:00",15,"Hands on a bench, lift one leg a little, switch sides"),
     ex("15","Heel Slides",1,"1:30",15,"On your back, one heel at a time"),
     ex("16","Legs-Up Breathing",1,"2:00",15,"On your back, calves on a chair, breathe slowly")
   ] },
@@ -1304,13 +1305,13 @@ var ROOM_WARMUP = ["3 min easy walk in the hall"].concat(LIFT_WARMUP.slice(1));
 /* [name, reps, cue] in order A1 A2 B1 B2 C1. Pack a light band. */
 var HOTEL = {
   A: [["Sit-to-Stand","10","Bench behind you, no weight"],["Machine Chest Press","12","Light, back on the pad. Or incline push-ups"],["Glute Bridge","12","No weight, hips level"],["Band Pull-Apart","15","Light band, chest height"],["Dead Bug Heel Taps","6 ea","Back stays still"]],
-  B: [["Low Step-Up","8 ea","Low step, hold support, no weight"],["Lat Pulldown (light)","12","Sit tall. Or band pull-aparts"],["Side-Lying Leg Raise","10 ea","Hips stacked, small and slow"],["Seated DB Curl (light)","12","Back on the pad"],["Bird Dog","6 ea","Back flat and still"]],
-  C: [["Wall-Supported Partial Squat","8","Bend only a little, hold 3 seconds"],["Incline Push-Up","8\u201312","Hands on a bench, body straight"],["Standing Hip Extension","10 ea","Hold support, no back arch"],["Rope Pushdown (light)","12","Or use your band"],["Side Plank (knees)","15s ea","Straight line"]]
+  B: [["Low Step-Up","8 ea","Low step, hold support, no weight"],["Lat Pulldown (light)","12","Sit tall. Or band pull-aparts"],["Side-Lying Leg Raise","10 ea","Hips stacked, small and slow"],["Seated DB Curl (light)","12","Back on the pad"],["Standing Bird Dog","6 ea","Hands on a bench, lift one leg a little"]],
+  C: [["Wall-Supported Partial Squat","8","Bend only a little, hold 3 seconds"],["Incline Push-Up","8\u201312","Hands on a bench, body straight"],["Standing Hip Extension","10 ea","Hold support, no back arch"],["Rope Pushdown (light)","12","Or use your band"],["Heel Slides","8 ea","On your back, one heel at a time"]]
 };
 var ROOM = {
   A: [["Sit-to-Stand","10","Chair behind you"],["Incline Push-Up","8\u201312","Hands on the desk, body straight"],["Glute Bridge","12","Hips level"],["Band Pull-Apart","15","Light band, chest height"],["Dead Bug Heel Taps","6 ea","Back stays still"]],
-  B: [["Calf Raise","12","Hold support, slow down"],["Band Pull-Apart","15","Light band, chest height"],["Side-Lying Leg Raise","10 ea","Hips stacked, small and slow"],["Standing Band Curl","12","Elbows at your sides"],["Bird Dog","6 ea","Back flat and still"]],
-  C: [["Wall-Supported Partial Squat","8","Bend only a little, hold 3 seconds"],["Incline Push-Up","8\u201312","Hands on the desk, body straight"],["Standing Hip Extension","10 ea","Hold support, no back arch"],["Shoulder Blade Squeeze","12","Hold 3 seconds"],["Side Plank (knees)","15s ea","Straight line"]]
+  B: [["Calf Raise","12","Hold support, slow down"],["Band Pull-Apart","15","Light band, chest height"],["Side-Lying Leg Raise","10 ea","Hips stacked, small and slow"],["Standing Band Curl","12","Elbows at your sides"],["Standing Bird Dog","6 ea","Hands on the desk, lift one leg a little"]],
+  C: [["Wall-Supported Partial Squat","8","Bend only a little, hold 3 seconds"],["Incline Push-Up","8\u201312","Hands on the desk, body straight"],["Standing Hip Extension","10 ea","Hold support, no back arch"],["Shoulder Blade Squeeze","12","Hold 3 seconds"],["Heel Slides","8 ea","On your back, one heel at a time"]]
 };
 function travelList(table, k) {
   return table[k].map(function(x, i) { return ex(["A1","A2","B1","B2","C1"][i], x[0], SETS, x[1], 30, x[2]); });
@@ -1329,7 +1330,7 @@ function addVariants(key, base, k) {
     var c = {}; for (var p in e) c[p] = e[p];
     c.s = 2; c.alts = e.alts.map(function(a) { var d = {}; for (var q in a) d[q] = a[q]; d.s = 2; return d; });
     return c;
-  }), mins: 4, smins: 4, warmup: LIFT_WARMUP.slice(0, 1).concat(LIFT_WARMUP.slice(-1)), stretch: LIFT_STRETCH.slice(0, 3) });
+  }), mins: 4, smins: 5, warmup: LIFT_WARMUP.slice(0, 1).concat(LIFT_WARMUP.slice(-1)), stretch: LIFT_STRETCH.slice(0, 3).concat(LIFT_STRETCH.slice(-1)) });
 }
 function buildProgram(week) {
   currentWeek = week;
@@ -1341,7 +1342,7 @@ function buildProgram(week) {
   LIFT_META.forEach(function(m) {
     /* key includes the phase so history shows what was really done */
     for (var i = 0; i < 3; i++) {
-      WORKOUTS["G" + (i+1) + m.k] = { name: m.name, sub: m.sub, dow: m.dow, focus: PHASES[i].name, exs: lifts()[m.k], warmup: LIFT_WARMUP, stretch: LIFT_STRETCH, mins: 5, smins: 5 };
+      WORKOUTS["G" + (i+1) + m.k] = { name: m.name, sub: m.sub, dow: m.dow, focus: PHASES[i].name, exs: lifts()[m.k], warmup: LIFT_WARMUP, stretch: LIFT_STRETCH, mins: 5, smins: 6 };
       addVariants("G" + (i+1) + m.k, WORKOUTS["G" + (i+1) + m.k], m.k);
     }
   });

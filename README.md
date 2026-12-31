@@ -13,7 +13,7 @@ A Progressive Web App (PWA) for tracking strength training workouts in the garag
 
 ## Features
 
-- **12-Week Garage Plan** - low-impact, 20 to 30 minutes a day: 3 light strength days (5 min warmup, light moves, 5 min stretch) and 3 short PT days per week, with a 30-day check-in
+- **12-Week Garage Plan** - low-impact, 20 to 30 minutes a day: 3 light strength days (5 min warmup, light moves, 6 min stretch) and 3 short PT days per week, with a 30-day check-in
 - **Printable Sheets** - Print one workout or the whole week, one page per day
 - **Today** - One button starts or resumes the day's workout, using the plan's real dates (Dec 28, 2026 to Mar 21, 2027)
 - **Calendar** - Every day of the 12 weeks, with Full, Short, Hotel gym and Room only versions
